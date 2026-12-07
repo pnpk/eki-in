@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { font-family: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; }
