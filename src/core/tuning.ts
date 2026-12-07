@@ -54,3 +54,21 @@ export const CROWD_IN_PER_SEC: Record<SlotId, number> = { early: 0.5, amRush: 4,
 export const ALIGHT_PER_STOP: Record<SlotId, number> = { early: 3, amRush: 20, midday: 4, pmRush: 20, night: 3 }
 /** 通行人の歩く速さ（m/秒）。人ごとに範囲から乱数で決める。 */
 export const WALKER_SPEED = { min: 1.4, max: 2.0 }
+
+/**
+ * 仕事の出方。brief の値（駆け込み 0.2/0.7/0.15/0.7/0.3、定期券 0.03/0.02/0.06/0.02/0.02、道案内 0.02/0.03/0.05/0.03/0.03）を
+ * 一律 0.8 倍にした。何もしないときの減点が -600 を超えないようにするため（tests/core/balance.test.ts）。
+ * 駆け込みは各電車につき 1 回だけ、出発 RUSH_LEAD_SEC 秒前にこの確率で出る。 */
+export const RUSH_CHANCE: Record<SlotId, number> = { early: 0.16, amRush: 0.56, midday: 0.12, pmRush: 0.56, night: 0.24 }
+/** 定期券の客が 1 秒あたりに来る確率。静かな時間帯ほど多い。 */
+export const PASS_PER_SEC: Record<SlotId, number> = { early: 0.024, amRush: 0.016, midday: 0.048, pmRush: 0.016, night: 0.016 }
+/** 道案内の客が 1 秒あたりに来る確率。 */
+export const GUIDE_PER_SEC: Record<SlotId, number> = { early: 0.016, amRush: 0.024, midday: 0.04, pmRush: 0.024, night: 0.024 }
+/** 定期券の窓口が開いている時間（実時間・秒）。 */
+export const PASS_OPEN_SEC = 20
+export const PASS_CLOSE_SEC = 840
+/** 同時に出ている道案内の上限。 */
+export const GUIDE_MAX_OPEN = 3
+
+/** 日報の星。total がこれ以上で 2・3。 */
+export const STAR_THRESHOLDS = [1500, 3000] as const
