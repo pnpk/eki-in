@@ -16,11 +16,15 @@ const RUN_IN_DIST = 120
 const PASS_FROM_X = -150
 const PASS_TO_X = 150
 const PASS_SEC = 6
-const DOOR_TRAVEL = 0.65
+/** 片開きの扉: まず車内側へ DOOR_INSET 引き込み、それから DOOR_TRAVEL 横に滑らせる。 */
+const DOOR_INSET = 0.13
+const DOOR_TRAVEL = 0.5
+/** 開く時間のうち、引き込みに使う割合。 */
+const DOOR_INSET_SHARE = 0.25
 const DOOR_NAME = /^Door_([LR])[1-4]_([AB])$/
 const TINTED = new Set(['Body', 'Stripe', 'Headlight', 'Taillight'])
 
-type Door = { node: Object3D; side: DoorSide; dir: 1 | -1; closedX: number }
+type Door = { node: Object3D; side: DoorSide; dir: 1 | -1; closedX: number; closedZ: number }
 type Formation = { group: Group; cars: Door[][] }
 
 /** 1 両ぶんのドア。マルチマテリアルの扉は子メッシュを持つ Group なので、名前が完全に一致するノードだけ拾う。 */
@@ -28,17 +32,18 @@ function collectDoors(car: Object3D): Door[] {
   const doors: Door[] = []
   car.traverse((o) => {
     const m = DOOR_NAME.exec(o.name)
-    if (m) doors.push({ node: o, side: m[1] as DoorSide, dir: m[2] === 'A' ? 1 : -1, closedX: o.position.x })
+    if (m) doors.push({ node: o, side: m[1] as DoorSide, dir: m[2] === 'A' ? 1 : -1, closedX: o.position.x, closedZ: o.position.z })
   })
   return doors
 }
 
 function buildFormation(lead: Object3D, middle: Object3D): Formation {
   const group = new Group()
-  const cars = ([0, 1, 2] as const).map((i: CarIndex) => {
-    const car = (i === 1 ? middle : lead).clone(true)
+  const last = CAR_CENTERS.length - 1
+  const cars = CAR_CENTERS.map((_, i) => {
+    const car = (i === 0 || i === last ? lead : middle).clone(true)
     car.position.x = CAR_CENTERS[i]
-    if (carRotated(i)) car.rotation.y = Math.PI
+    if (carRotated(i as CarIndex)) car.rotation.y = Math.PI
     group.add(car)
     return collectDoors(car)
   })
@@ -50,7 +55,14 @@ function buildFormation(lead: Object3D, middle: Object3D): Formation {
 function setDoors(f: Formation, dir: 'up' | 'down', t: number) {
   f.cars.forEach((doors, i) => {
     const open = platformDoorSide(dir, i as CarIndex)
-    for (const d of doors) d.node.position.x = d.closedX + (d.side === open ? d.dir * DOOR_TRAVEL * t : 0)
+    const inset = Math.min(1, t / DOOR_INSET_SHARE)
+    const slide = Math.max(0, (t - DOOR_INSET_SHARE) / (1 - DOOR_INSET_SHARE))
+    for (const d of doors) {
+      const opening = d.side === open
+      // L は車両の +Z 側なので車内は -Z、R はその逆
+      d.node.position.z = d.closedZ + (opening ? (d.side === 'L' ? -1 : 1) * DOOR_INSET * inset : 0)
+      d.node.position.x = d.closedX + (opening ? d.dir * DOOR_TRAVEL * slide : 0)
+    }
   })
 }
 

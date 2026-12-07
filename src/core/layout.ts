@@ -19,14 +19,18 @@ export const GATE_XS = [-10, -8, -6, -4, -2]
 export const NEAR_TRACK_Z = -5
 export const FAR_TRACK_Z = -9.5
 
-export const CAR_LENGTH = 19.5
+export const CAR_LENGTH = 6.9
 export const CAR_GAP = 0.3
-/** 1 号車が +X */
-export const CAR_CENTERS = [19.8, 0, -19.8]
-/** 車両中心から各ドア中心まで。1 番が運転台側。 */
-export const DOOR_OFFSETS = [7.3, 2.4, -2.5, -7.4]
+/** 4 両編成。1 号車が +X（先頭車）、4 号車は向きを変えた先頭車。中心は 0 をはさんで対称（下りは編成ごと回す）。 */
+export const CAR_CENTERS = [10.8, 3.6, -3.6, -10.8]
+/** 車両中心から各ドア中心まで。1 番が +X 側。どの車両も 3 cm 以内でこの位置。 */
+export const DOOR_OFFSETS = [2.53, 0.83, -0.83, -2.53]
+export type CarIndex = 0 | 1 | 2 | 3
+export type DoorIndex = 0 | 1 | 2 | 3
+/** 編成の端（m）。ホームで待つ人はこの内側に立つ。 */
+export const TRAIN_HALF_LENGTH = CAR_CENTERS[0] + CAR_LENGTH / 2
 
-export function doorX(car: 0 | 1 | 2, door: 0 | 1 | 2 | 3): number {
+export function doorX(car: CarIndex, door: DoorIndex): number {
   return CAR_CENTERS[car] + DOOR_OFFSETS[door]
 }
 

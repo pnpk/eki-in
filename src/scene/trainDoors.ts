@@ -1,10 +1,12 @@
+import { CAR_CENTERS, type CarIndex } from '../core/layout'
+
 export type TrainDir = 'up' | 'down'
-export type CarIndex = 0 | 1 | 2
+export type { CarIndex }
 export type DoorSide = 'L' | 'R'
 
-/** 3 両目は Y 軸で 180° 回した先頭車。 */
+/** 最後尾（4 両目）は Y 軸で 180° 回した先頭車。 */
 export function carRotated(car: CarIndex): boolean {
-  return car === 2
+  return car === CAR_CENTERS.length - 1
 }
 
 /**

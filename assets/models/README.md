@@ -1,53 +1,38 @@
 # 3D モデル
 
+ゲームが読むファイルは `src/assets/` にあります（スクリプトに読み込まれて 1 つの JS にまとまります）。
+
 | ファイル | 中身 |
 |---|---|
 | `train_lead.glb` | 先頭車（運転台つき）。最後尾には Y 軸で 180° 回して使う |
-| `train_middle.glb` | 中間車（両端に貫通路、パンタグラフつき） |
-| `preview/` | 確認用のレンダリング画像 |
+| `train_middle.glb` | 中間車（先頭車の後ろ半分を鏡に映して前半分にしたもの） |
+| `people.glb` | 乗客 14 人（`Citizen_01`〜`Citizen_14`）。マテリアルなし |
+| `people_atlas.jpg` | 乗客の色（14 人ぶん 28 枚を 1 枚にまとめた 2048×1024） |
 
-元データ: `../source/train_body.stl`（Shapr3D で作成、1/100 スケール）
-再生成: `blender -b --python tools/build_train.py -- assets/source/train_body.stl $PWD/assets/models`
+`preview/` は確認用のレンダリング画像です。
 
-## 扉と窓
+## 電車
 
-扉と窓は、元の STL の形をそのまま切り出して複製したものです（作り直していません）。
+元データ: `../source/train_mini.stl`（Shapr3D で作成、1/100 スケール、1 両 6.9 m）
+再生成: `blender -b --python tools/build_train.py -- assets/source/train_mini.stl src/assets`
 
-- 窓・扉とも、元の左側面（STL の -x 側）にあるものを使っています
-- 右側面は左側面の鏡像です。元の右側面の扉は溝が彫ってあるだけで、開閉できる作りではないためです
-- 扉は元の扉パネルを中央の合わせ目で 2 枚に分けたもので、閉じた見た目は原物と同じです
-- 比較用の画像: `preview/door_closeup.png`（加工後）、`preview/door_closeup_original.png`（原物）
+- 4 両編成: 先頭車・中間車・中間車・後ろ向きの先頭車。車両中心は ±3.6 m・±10.8 m
+- Y が上、車両の長さ方向が X、1 単位 = 1 m。原点は車両の中心のレール面（床は 1.1 m 上）
+- 左側面（+Z）の扉は元の STL の扉部品そのもの。右側面は元が彫り込みだけなので、壁に開口を切り、左の扉を鏡に映して入れている
+- 扉は片開き 1 枚。名前は `Door_<側><番号>_<A|B>`（L = +Z 側、番号は +X 側から 1〜4）
+  - 開け方: 車内側へ 0.13 m 引き込んでから、`A` は +X、`B` は -X へ 0.5 m 滑らせる
+- 窓の奥と扉の窓にはガラス、車内には暗い内張りを入れている（開いた扉の奥が暗く見える）
+- 台車・車輪・帯（`Stripe`）・前照灯・尾灯・幌はスクリプトで足したもの
+- マテリアル: `Body` `Stripe` `Glass` `Door` `Under` `Rubber` `Interior` `Headlight` `Taillight`
 
-## 座標と大きさ（three.js でそのまま使える形）
+## 乗客
 
-- Y が上、車両の長さ方向が X、1 単位 = 1 m（実物大の約 19.5 m）
-- 原点は車両の中心、高さ 0 がレール面
-- 先頭車の運転台は +X 側
-- 連結するときの間隔は約 0.3 m（貫通路の幌のぶん）
+元データ: "Citizen NPC Pack 1 Character Lowpoly Mobile" by 00amza（CC BY 4.0）
+https://sketchfab.com/3d-models/citizen-npc-pack-1-character-lowpoly-mobile-711ee48bcf80426bbf98ad01e1b9da1c
 
-## ドア（駆け込み乗車の演出用）
+再生成: `blender -b --python tools/build_people.py -- <ダウンロードした glb> src/assets`
 
-ドアは片側 4 か所 × 両開き。1 枚ずつ別のノードになっています。
-
-- 名前: `Door_<側><番号>_<A|B>`（例: `Door_L2_A`）
-  - 側: `L` = +Z 側、`R` = -Z 側
-  - 番号: 運転台側から 1〜4
-- 開け方: `A` を +X へ、`B` を -X へ、それぞれ約 0.65 m 動かす（戸袋の壁の中へ隠れる）
-
-```ts
-const car = (await loader.loadAsync('/models/train_lead.glb')).scene;
-const doors: THREE.Object3D[] = [];
-car.traverse((o) => { if (o.name.startsWith('Door_L')) doors.push(o); });
-const closedX = new Map(doors.map((d) => [d, d.position.x]));
-function setDoorOpen(t: number) { // 0 = 閉, 1 = 開
-  for (const d of doors) {
-    const dir = d.name.endsWith('_A') ? 1 : -1;
-    d.position.x = closedX.get(d)! + dir * 0.65 * t;
-  }
-}
-```
-
-## マテリアル
-
-`Body`（銀）、`Stripe`（緑の帯）、`Glass`、`Door`、`Seat`、`Under`（台車・床下）、`Rubber`（幌）、`Pantograph`、
-`Headlight` と `Taillight`（発光）。路線の色を変えるときは `Stripe` の色だけ差し替える。
+- 頭と体を 1 つのメッシュにまとめ、足もとを原点に、+Z（カメラ側）を向けている
+- 骨組みがないので、肩を中心に腕の頂点を回して A ポーズから腕を下ろしている
+- 身長は 0.92 倍（1.65〜1.77 m）
+- テクスチャは glb に入れず別の JPEG にしている（ページの CSP で確実に読めるように data URL の画像として読む）

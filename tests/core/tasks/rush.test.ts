@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { createRng } from '../../../src/core/rng'
-import { CAR_CENTERS, STAIR_TOP, doorX } from '../../../src/core/layout'
+import { CAR_CENTERS, DOOR_OFFSETS, STAIR_TOP, doorX, type CarIndex, type DoorIndex } from '../../../src/core/layout'
 import { RUNNER_SPEED, RUSH_LEAD_SEC, RUSH_POINTS, TRAP_DELAY_SEC } from '../../../src/core/tuning'
 import { canMakeIt, decideRush, inRushReach, runnerDistance, spawnRush, unattendedRush } from '../../../src/core/tasks/rush'
 import type { RushTask } from '../../../src/core/tasks/types'
 
 const base: RushTask = { id: 'r1', kind: 'rush', runId: 'run1', car: 1, door: 3, spawnSec: 100, departSec: 100 + RUSH_LEAD_SEC, runnerX: STAIR_TOP.x }
-// 近い: ドアまで約 1.6m、遠い: 車両 2 の端のドアまで約 23m
+// 近い: 階段 9.5 m ＋ホーム 1.5 m、遠い: 階段 9.5 m ＋ 3 両目の端のドアまで約 10 m
 const near: RushTask = { ...base, car: 1, door: 0, runnerX: doorX(1, 0) - 1.5 }
 const far: RushTask = { ...base, car: 2, door: 3, runnerX: STAIR_TOP.x }
 
@@ -54,14 +54,21 @@ describe('rush rules', () => {
     expect(runnerDistance(base, 1000)).toBe(0)
   })
   test('reach is the whole car', () => {
-    expect(inRushReach(CAR_CENTERS[1] + 9, { ...base, car: 1 })).toBe(true)
-    expect(inRushReach(CAR_CENTERS[1] + 11, { ...base, car: 1 })).toBe(false)
+    expect(inRushReach(CAR_CENTERS[1] + 3, { ...base, car: 1 })).toBe(true)
+    expect(inRushReach(CAR_CENTERS[1] + 4, { ...base, car: 1 })).toBe(false)
+  })
+  test('at spawn, 9 of the 16 doors are makeable, none of them a near thing', () => {
+    const reach = RUSH_LEAD_SEC * RUNNER_SPEED
+    const all = CAR_CENTERS.flatMap((_, c) => DOOR_OFFSETS.map((_, d) => ({ ...base, car: c as CarIndex, door: d as DoorIndex })))
+    expect(all).toHaveLength(16)
+    expect(all.filter((t) => canMakeIt(t, t.spawnSec))).toHaveLength(9)
+    for (const t of all) expect(Math.abs(runnerDistance(t, t.spawnSec) - reach)).toBeGreaterThanOrEqual(0.35)
   })
   test('spawnRush times itself before departure', () => {
     const run = { id: 'run7', dir: 'up' as const, arriveSec: 50, departSec: 60 }
     const t = spawnRush(run, createRng(1), 'r7')
     expect(t).toMatchObject({ id: 'r7', kind: 'rush', runId: 'run7', departSec: 60, spawnSec: 60 - RUSH_LEAD_SEC, runnerX: STAIR_TOP.x })
-    expect([0, 1, 2]).toContain(t.car)
+    expect([0, 1, 2, 3]).toContain(t.car)
     expect([0, 1, 2, 3]).toContain(t.door)
   })
 })

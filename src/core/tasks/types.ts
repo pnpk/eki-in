@@ -1,4 +1,5 @@
 import type { SlotId } from '../clock'
+import type { CarIndex, DoorIndex } from '../layout'
 
 export type TaskKind = 'rush' | 'pass' | 'guide'
 
@@ -16,8 +17,8 @@ export type RushTask = {
   id: string
   kind: 'rush'
   runId: string
-  car: 0 | 1 | 2
-  door: 0 | 1 | 2 | 3
+  car: CarIndex
+  door: DoorIndex
   spawnSec: number
   departSec: number
   runnerX: number

@@ -4,7 +4,7 @@ import middleData from '../assets/train_middle.glb?inline'
 
 // The models are bundled into the script as data URLs and parsed in memory,
 // so the game needs no separate model files or network fetches.
-function toArrayBuffer(dataUrl: string): ArrayBuffer {
+export function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
   const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
@@ -13,7 +13,7 @@ function toArrayBuffer(dataUrl: string): ArrayBuffer {
 
 function parse(dataUrl: string): Promise<GLTF> {
   return new Promise((resolve, reject) => {
-    new GLTFLoader().parse(toArrayBuffer(dataUrl), '', resolve, reject)
+    new GLTFLoader().parse(dataUrlToArrayBuffer(dataUrl), '', resolve, reject)
   })
 }
 

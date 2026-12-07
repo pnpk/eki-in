@@ -17,6 +17,12 @@ export const LAST_TRAIN_DEPART_SEC = 890
 export const RUSH_LEAD_SEC = 10
 /** 駆け込み客の走る速さ（m/秒）。RUSH_LEAD_SEC × RUNNER_SPEED = 17.5 m（間に合う距離）は変えない。 */
 export const RUNNER_SPEED = 1.75
+/**
+ * 駆け込み客は階段の途中、ホームまで 9.5 m 手前から走り出す。
+ * 4 両編成（全長 28.5 m）でも 16 か所のドアのうち 9 か所だけが間に合う距離になり、
+ * 間に合う・間に合わないの境目にどのドアも 0.35 m 以上の余裕がある。
+ */
+export const RUNNER_STAIR_M = 9.5
 export const RUSH_POINTS = { correct: 100, needlessStop: -10, trapped: -40, unattendedOk: 0, unattendedTrapped: -20 }
 /** ドアに挟まったときの遅延（秒）。 */
 export const TRAP_DELAY_SEC = 4

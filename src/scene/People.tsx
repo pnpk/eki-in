@@ -1,19 +1,16 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import { Object3D, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three'
+import { use, useMemo, useRef } from 'react'
+import { MeshStandardMaterial, Object3D, type Group, type InstancedMesh, type Mesh } from 'three'
 import type { Walker } from '../core/crowd'
-import { COUNTER_X, CONCOURSE_Y, PLATFORM_Y, doorX } from '../core/layout'
+import { COUNTER_X, CONCOURSE_Y, PLATFORM_Y, STAIR_BOTTOM, STAIR_TOP, doorX } from '../core/layout'
 import { staffWorldPosition, type StaffPos } from '../core/staff'
-import { runnerDistance } from '../core/tasks/rush'
+import { runnerDistance, runnerPlatformLeg } from '../core/tasks/rush'
 import { CROWD_MAX } from '../core/tuning'
 import { useGame } from '../store/game'
 import { COUNTER_STAFF_Z, STAFF_Z, WALKER_Z } from './depth'
-import { paletteAt } from './palette'
+import { nightnessAt, paletteAt } from './palette'
+import { peopleModels } from './peopleModels'
 
-/** 乗客のカプセル（全高 1.6 m）。 */
-const PERSON_R = 0.2
-const PERSON_LEN = 1.2
-const PERSON_HALF = PERSON_R + PERSON_LEN / 2
 /** 駅員のカプセル（全高 1.9 m）と帽子。少し光らせ、足もとに白い輪を置いて見つけやすくする。 */
 const STAFF_R = 0.3
 const STAFF_LEN = 1.3
@@ -24,10 +21,25 @@ const STAFF_EMISSIVE_INTENSITY = 0.35
 const CAP_COLOR = '#1E2430'
 const CAP_H = 0.15
 
+/** 駆け込みの乗客: 同じ人のモデルを青く光らせ、前のめりにして見分ける。 */
 const RUNNER_COLOR = '#7FA8D4'
+const RUNNER_EMISSIVE_INTENSITY = 0.55
+const RUNNER_LEAN = 0.18
 const RUNNER_Z = -1.5
 const RUNNER_POOL = 4
+/** 階段（Station の Stair と同じ奥行き）。 */
+const STAIR_Z = 1.2
+const STAIR_LEN = Math.hypot(STAIR_BOTTOM.x - STAIR_TOP.x, PLATFORM_Y - CONCOURSE_Y)
 
+/** 歩く向き: 真横から少しだけ手前（カメラ側）へ振る。 */
+const WALK_TURN = 0.35
+/** 待つ人はホームの線路側へ、斜め後ろを向く。 */
+const WAIT_YAW = Math.PI / 2 + 0.6
+/** 歩くときの上下の揺れ（m）と、1 m 進むあたりの歩数の速さ。 */
+const BOB = 0.045
+const STRIDE = 3.2
+/** 夜は乗客を少し暗く（照明だけだと昼と同じに見えるため）。 */
+const NIGHT_DIM = 0.3
 
 /** id から 0..1 の決まった値。 */
 function hash01(id: number): number {
@@ -52,38 +64,75 @@ function walkerWorld(w: Walker): [number, number, number] {
   return worldOf(w.pos, lerp(...WALKER_Z.concourse, h), lerp(...WALKER_Z.platform, h))
 }
 
+/** 文字列から 0..1 の決まった値。 */
+function hashStr01(id: string): number {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193)
+  return hash01(h)
+}
+
+/** 歩いている向き（Y 軸回り）。モデルは +Z（カメラ側）を向いている。 */
+function headingYaw(dx: number, h: number): number {
+  if (Math.abs(dx) < 0.05) return (h < 0.5 ? 1 : -1) * WAIT_YAW
+  return Math.sign(dx) * (Math.PI / 2 - WALK_TURN)
+}
+
+function walkerYaw(w: Walker): number {
+  const next = w.path[0]
+  return headingYaw(next ? next.x - w.pos.x : 0, hash01(w.id))
+}
+
 const dummy = new Object3D()
 
 export function People() {
-  const crowd = useRef<InstancedMesh>(null)
-  const crowdMat = useRef<MeshStandardMaterial>(null)
+  const { geometries, atlas } = use(peopleModels)
+  const crowdMat = useMemo(() => new MeshStandardMaterial({ map: atlas, roughness: 0.85 }), [atlas])
+  const runnerMat = useMemo(
+    () => new MeshStandardMaterial({ map: atlas, roughness: 0.85, emissive: RUNNER_COLOR, emissiveIntensity: RUNNER_EMISSIVE_INTENSITY }),
+    [atlas],
+  )
+  const crowd = useRef<(InstancedMesh | null)[]>([])
   const staff = useRef<Group>(null)
   const ring = useRef<Mesh>(null)
-  const runners = useRef<(Group | null)[]>([])
+  const runners = useRef<(Mesh | null)[]>([])
   const colorSec = useRef(-1)
 
   useFrame(() => {
     const day = useGame.getState().day
-    const mesh = crowd.current
-    if (!day || !mesh) return
+    if (!day) return
+    const now = day.elapsedSec
 
-    const sec = Math.floor(day.elapsedSec)
-    if (sec !== colorSec.current && crowdMat.current) {
+    const sec = Math.floor(now)
+    if (sec !== colorSec.current) {
       colorSec.current = sec
-      crowdMat.current.color.set(paletteAt(sec).person)
+      const k = 1 - NIGHT_DIM * nightnessAt(sec)
+      crowdMat.color.setScalar(k)
+      runnerMat.color.setScalar(k)
     }
 
-    // 乗客
+    // 乗客: id ごとに決まった 1 人のモデル。形ごとに 1 つの InstancedMesh にまとめる
+    const counts = new Array<number>(geometries.length).fill(0)
     const ws = day.crowd.walkers
     const n = Math.min(ws.length, CROWD_MAX)
     for (let i = 0; i < n; i++) {
-      const [x, y, z] = walkerWorld(ws[i])
-      dummy.position.set(x, y + PERSON_HALF, z)
+      const w = ws[i]
+      const h = hash01(w.id)
+      const v = Math.floor(hash01(w.id + 0x5bd1) * geometries.length)
+      const mesh = crowd.current[v]
+      if (!mesh) continue
+      const [x, y, z] = walkerWorld(w)
+      const walking = w.path.length > 0
+      const phase = now * w.speed * STRIDE + h * 10
+      dummy.position.set(x, y + (walking ? Math.abs(Math.sin(phase)) * BOB : 0), z)
+      dummy.rotation.set(0, walkerYaw(w), walking ? Math.sin(phase) * 0.04 : 0, 'YXZ')
       dummy.updateMatrix()
-      mesh.setMatrixAt(i, dummy.matrix)
+      mesh.setMatrixAt(counts[v]++, dummy.matrix)
     }
-    mesh.count = n
-    mesh.instanceMatrix.needsUpdate = true
+    crowd.current.forEach((mesh, v) => {
+      if (!mesh) return
+      mesh.count = counts[v]
+      mesh.instanceMatrix.needsUpdate = true
+    })
 
     // 駅員
     const g = staff.current
@@ -97,25 +146,47 @@ export function People() {
       }
     }
 
-    // 駆け込みの乗客: 階段の上からドアへ走る
+    // 駆け込みの乗客: 階段の途中から駆け上がり、ホームをドアへ走る
     for (let i = 0; i < RUNNER_POOL; i++) {
       const r = runners.current[i]
       if (!r) continue
       const t = day.rushTasks[i]
       r.visible = !!t
       if (!t) continue
+      r.geometry = geometries[Math.floor(hashStr01(t.id) * geometries.length)]
       const target = doorX(t.car, t.door)
-      const sign = Math.sign(target - t.runnerX)
-      r.position.set(target - sign * runnerDistance(t, day.elapsedSec), PLATFORM_Y, RUNNER_Z)
+      const left = runnerDistance(t, now)
+      const leg = runnerPlatformLeg(t)
+      const phase = now * 9
+      const bob = left > 0 ? Math.abs(Math.sin(phase)) * BOB * 1.5 : 0
+      if (left > leg) {
+        const u = 1 - (left - leg) / STAIR_LEN
+        r.position.set(
+          STAIR_BOTTOM.x + (STAIR_TOP.x - STAIR_BOTTOM.x) * u,
+          CONCOURSE_Y + (PLATFORM_Y - CONCOURSE_Y) * u + bob,
+          STAIR_Z + (RUNNER_Z - STAIR_Z) * u,
+        )
+        r.rotation.set(RUNNER_LEAN, headingYaw(STAIR_TOP.x - STAIR_BOTTOM.x, 0), 0, 'YXZ')
+      } else {
+        const sign = Math.sign(target - t.runnerX)
+        r.position.set(target - sign * left, PLATFORM_Y + bob, RUNNER_Z)
+        r.rotation.set(left > 0 ? RUNNER_LEAN : 0, headingYaw(left > 0 ? sign : 0, 0.25), 0, 'YXZ')
+      }
     }
   })
 
   return (
     <>
-      <instancedMesh ref={crowd} args={[undefined, undefined, CROWD_MAX]} frustumCulled={false}>
-        <capsuleGeometry args={[PERSON_R, PERSON_LEN, 4, 8]} />
-        <meshStandardMaterial ref={crowdMat} />
-      </instancedMesh>
+      {geometries.map((geo, v) => (
+        <instancedMesh
+          key={v}
+          ref={(el) => {
+            crowd.current[v] = el
+          }}
+          args={[geo, crowdMat, CROWD_MAX]}
+          frustumCulled={false}
+        />
+      ))}
 
       <group ref={staff}>
         <mesh position={[0, STAFF_HALF, 0]}>
@@ -133,18 +204,15 @@ export function People() {
       </group>
 
       {Array.from({ length: RUNNER_POOL }, (_, i) => (
-        <group
+        <mesh
           key={i}
           visible={false}
+          geometry={geometries[0]}
+          material={runnerMat}
           ref={(el) => {
             runners.current[i] = el
           }}
-        >
-          <mesh position={[0, PERSON_HALF, 0]}>
-            <capsuleGeometry args={[PERSON_R, PERSON_LEN, 4, 8]} />
-            <meshStandardMaterial color={RUNNER_COLOR} />
-          </mesh>
-        </group>
+        />
       ))}
     </>
   )

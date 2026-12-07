@@ -1,8 +1,8 @@
 import type { SlotId } from '../clock'
-import { CAR_CENTERS, CAR_LENGTH, STAIR_TOP, doorX } from '../layout'
+import { CAR_CENTERS, CAR_LENGTH, STAIR_TOP, doorX, type CarIndex, type DoorIndex } from '../layout'
 import type { Rng } from '../rng'
 import type { TrainRun } from '../timetable'
-import { RUNNER_SPEED, RUSH_LEAD_SEC, RUSH_POINTS, TRAP_DELAY_SEC, UNATTENDED_OK_CHANCE } from '../tuning'
+import { RUNNER_SPEED, RUNNER_STAIR_M, RUSH_LEAD_SEC, RUSH_POINTS, TRAP_DELAY_SEC, UNATTENDED_OK_CHANCE } from '../tuning'
 import type { Outcome, RushTask } from './types'
 
 export function spawnRush(run: TrainRun, rng: Rng, id: string): RushTask {
@@ -10,17 +10,22 @@ export function spawnRush(run: TrainRun, rng: Rng, id: string): RushTask {
     id,
     kind: 'rush',
     runId: run.id,
-    car: rng.int(0, 2) as 0 | 1 | 2,
-    door: rng.int(0, 3) as 0 | 1 | 2 | 3,
+    car: rng.int(0, CAR_CENTERS.length - 1) as CarIndex,
+    door: rng.int(0, 3) as DoorIndex,
     spawnSec: run.departSec - RUSH_LEAD_SEC,
     departSec: run.departSec,
     runnerX: STAIR_TOP.x,
   }
 }
 
-/** ドアまでの残り距離（m）。 */
+/** ホームに上がってから（runnerX から）ドアまでの距離（m）。 */
+export function runnerPlatformLeg(t: RushTask): number {
+  return Math.abs(doorX(t.car, t.door) - t.runnerX)
+}
+
+/** ドアまでの残り距離（m）。階段の途中（RUNNER_STAIR_M 手前）から走り出す。 */
 export function runnerDistance(t: RushTask, nowSec: number): number {
-  const total = Math.abs(doorX(t.car, t.door) - t.runnerX)
+  const total = RUNNER_STAIR_M + runnerPlatformLeg(t)
   return Math.max(0, total - RUNNER_SPEED * Math.max(0, nowSec - t.spawnSec))
 }
 

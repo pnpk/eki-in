@@ -7,6 +7,7 @@ import {
   SOUTH_EXIT_X,
   STAIR_BOTTOM,
   STAIR_TOP,
+  TRAIN_HALF_LENGTH,
   pathBetween,
   type Spot,
 } from './layout'
@@ -33,8 +34,9 @@ export type TrainNow = ReturnType<typeof trainAt>
 
 export const emptyCrowd = (): Crowd => ({ walkers: [], nextId: 0, alighted: [] })
 
-const PLATFORM_MIN_X = -29
-const PLATFORM_MAX_X = 29
+/** 待つ人は編成の端から 0.5 m 内側までに立つ（ドアが開いたらすぐ乗れるように）。 */
+const PLATFORM_MIN_X = -(TRAIN_HALF_LENGTH - 0.5)
+const PLATFORM_MAX_X = TRAIN_HALF_LENGTH - 0.5
 const EXITS = [NORTH_EXIT_X, SOUTH_EXIT_X]
 const ALL_DOOR_XS = CAR_CENTERS.flatMap((c) => DOOR_OFFSETS.map((o) => c + o))
 

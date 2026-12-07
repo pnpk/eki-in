@@ -26,6 +26,6 @@ describe('layout', () => {
   })
   test('doorX is car center plus door offset', () => {
     expect(doorX(0, 0)).toBeCloseTo(CAR_CENTERS[0] + DOOR_OFFSETS[0])
-    expect(doorX(2, 3)).toBeCloseTo(-19.8 - 7.4)
+    expect(doorX(3, 3)).toBeCloseTo(-10.8 - 2.53)
   })
 })
