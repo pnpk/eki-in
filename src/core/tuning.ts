@@ -33,3 +33,15 @@ export const PASS_LEFT = -10
 /** 客が帰るまでの待ち時間（秒）。 */
 export const PASS_PATIENCE_SEC = 60
 export const PASS_QUEUE_MAX = 5
+
+/** 道案内。 */
+export const GUIDE_POINTS = 80
+/** 5秒待たせるごとの減点。 */
+export const GUIDE_WAIT_STEP = 5
+export const GUIDE_MIN_POINTS = 30
+export const GUIDE_WRONG = -10
+export const GUIDE_LEFT = -5
+/** 客が行ってしまうまでの待ち時間（秒）。 */
+export const GUIDE_PATIENCE_SEC = 30
+/** 声をかけられる距離（m）。 */
+export const GUIDE_REACH = 2.5

@@ -10,6 +10,9 @@ export const STAIR_TOP: Spot = { floor: 'platform', x: 4 }
 export const STAIR_BOTTOM: Spot = { floor: 'concourse', x: 12 }
 
 export const EXIT_X = -32
+/** 北口は -X、南口は +X（どちらも改札の外の階）。 */
+export const NORTH_EXIT_X = EXIT_X
+export const SOUTH_EXIT_X = 32
 export const COUNTER_X = -22
 export const GATE_XS = [-10, -8, -6, -4, -2]
 
