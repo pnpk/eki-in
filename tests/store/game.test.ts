@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_LENGTH_SEC } from '../../src/core/clock'
 import { createDay, type DayState } from '../../src/core/day'
 import { COUNTER_X } from '../../src/core/layout'
@@ -130,5 +130,31 @@ describe('game store', () => {
     expect(g().screen).toBe('report')
     expect(g().report).not.toBeNull()
     expect(g().panel).toBeNull()
+  })
+})
+
+describe('replay and next day', () => {
+  it('replaySameDay keeps the seed', () => {
+    g().startDay(777)
+    g().tick(0.1)
+    g().replaySameDay()
+    expect(g().day!.seed).toBe(777)
+    expect(g().day!.elapsedSec).toBe(0)
+    expect(g().screen).toBe('playing')
+  })
+
+  it('nextDay changes the seed', () => {
+    g().startDay(777)
+    g().nextDay()
+    expect(g().day!.seed).not.toBe(777)
+    expect(g().screen).toBe('playing')
+  })
+
+  it('nextDay avoids the old seed even when the clock gives the same one', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(555)
+    g().startDay(555)
+    g().nextDay()
+    expect(g().day!.seed).toBe(556)
+    now.mockRestore()
   })
 })

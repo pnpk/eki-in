@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { useGame } from '../../src/store/game'
+import { act } from '@testing-library/react'
 import { requestSpeech, type PassRequest, type PassTask } from '../../src/core/tasks/pass'
 import { PassCounter } from '../../src/ui/PassCounter'
 import { inject } from './helpers'
@@ -35,5 +37,15 @@ describe('PassCounter', () => {
     inject({}, { kind: 'pass' })
     render(<PassCounter />)
     expect(screen.getByText('お客さんはいません')).toBeInTheDocument()
+  })
+
+  it('shows the next customer immediately after the head changes', () => {
+    inject({ passQueue: { waiting: [task] } }, { kind: 'pass' })
+    render(<PassCounter />)
+    const next: PassTask = { ...task, id: 'p2', request: { to: '港町', months: 1, kind: 'commute' }, speech: 'つぎのおきゃくさん' }
+    act(() => {
+      useGame.setState({ day: { ...useGame.getState().day!, passQueue: { waiting: [next] } } })
+    })
+    expect(screen.getByText('つぎのおきゃくさん', { exact: false })).toBeInTheDocument()
   })
 })

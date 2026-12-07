@@ -11,6 +11,8 @@ export type Screen = 'title' | 'playing' | 'report'
 export type ActivePanel = { kind: 'rush' | 'guide'; taskId: string } | { kind: 'pass' } | null
 
 const MAX_DT = 0.1
+const FAST_STEPS = 10
+const DEV = import.meta.env.DEV
 
 type GameState = {
   screen: Screen
@@ -19,8 +21,13 @@ type GameState = {
   pendingTaskId: string | null
   pendingCounter: boolean
   report: DayReport | null
+  fast: boolean
+  lastSeed: number | null
   startDay(seed: number): void
   tick(dt: number): void
+  replaySameDay(): void
+  nextDay(): void
+  toggleFast(): void
   clickFloor(floor: Floor, x: number): void
   clickTask(taskId: string): void
   clickCounter(): void
@@ -93,9 +100,12 @@ export const useGame = create<GameState>((set, get) => ({
   pendingTaskId: null,
   pendingCounter: false,
   report: null,
+  fast: false,
+  lastSeed: null,
 
   startDay(seed) {
     set({
+      lastSeed: seed,
       screen: 'playing',
       day: createDay(seed),
       panel: null,
@@ -111,6 +121,23 @@ export const useGame = create<GameState>((set, get) => ({
     const step = Math.min(dt, MAX_DT)
     if (!(step > 0)) return
     set(settle(s, tickDay(s.day, step), true))
+  },
+
+  replaySameDay() {
+    const s = get()
+    get().startDay(s.day?.seed ?? s.lastSeed ?? 1)
+  },
+
+  nextDay() {
+    const s = get()
+    const old = s.day?.seed ?? s.lastSeed
+    let seed = Date.now() % 1e9
+    if (seed === old) seed += 1
+    get().startDay(seed)
+  },
+
+  toggleFast() {
+    if (DEV) set({ fast: !get().fast })
   },
 
   clickFloor(floor, x) {
@@ -187,10 +214,22 @@ export function useGameLoop(): void {
         last = null
         return
       }
-      if (last !== null) useGame.getState().tick((now - last) / 1000)
+      if (last !== null) {
+        const g = useGame.getState()
+        const dt = (now - last) / 1000
+        for (let i = 0; i < (g.fast ? FAST_STEPS : 1); i++) useGame.getState().tick(dt)
+      }
       last = now
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
   }, [playing])
+  useEffect(() => {
+    if (!DEV) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'f' || e.key === 'F') useGame.getState().toggleFast()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 }
