@@ -2,3 +2,10 @@
 html, body, #root { margin: 0; height: 100%; }
 body { font-family: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
+
+/* 仕事のマーカー（scene/TaskMarkers.tsx） */
+.task-marker { transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; cursor: pointer; user-select: none; }
+.task-marker__icon { width: 30px; height: 30px; border-radius: 50%; background: #E07A1F; color: #fff; font-weight: 800; font-size: 18px; line-height: 30px; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.task-marker__label { color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: rgba(20, 26, 36, 0.7); }
+.task-marker--urgent { animation: task-marker-blink 0.5s steps(2, jump-none) infinite alternate; }
+@keyframes task-marker-blink { from { opacity: 1; } to { opacity: 0.25; } }

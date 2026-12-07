@@ -1,10 +1,13 @@
 import { PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import type { PerspectiveCamera as Cam } from 'three'
 import { useGame } from '../store/game'
 import { paletteAt } from './palette'
+import { People } from './People'
 import { Station } from './Station'
+import { TaskMarkers } from './TaskMarkers'
+import { Trains } from './Trains'
 
 const SCROLL_LIMIT = 15
 const SCROLL_SPEED = 20
@@ -47,11 +50,16 @@ export function GameCanvas() {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas>
-        <color attach="background" args={[p.bg]} />
-        <ScrollCamera />
-        <ambientLight intensity={p.ambient} />
-        <directionalLight position={[20, 40, 60]} intensity={p.sun} />
-        <Station palette={p} elapsedSec={elapsedSec} />
+        <Suspense fallback={null}>
+          <color attach="background" args={[p.bg]} />
+          <ScrollCamera />
+          <ambientLight intensity={p.ambient} />
+          <directionalLight position={[20, 40, 60]} intensity={p.sun} />
+          <Station palette={p} elapsedSec={elapsedSec} />
+          <Trains />
+          <People />
+          <TaskMarkers />
+        </Suspense>
       </Canvas>
     </div>
   )

@@ -111,13 +111,18 @@ function ExitSign({ x, label, palette }: { x: number; label: string; palette: Pa
   )
 }
 
-function Tracks({ palette }: { palette: Palette }) {
+/** 電車の glb は原点がレール面。上面をレール面（TRACK_TOP_Y）に合わせた暗いバラスト。 */
+export const TRACK_TOP_Y = PLATFORM_Y - 1.1
+const BALLAST_H = 1
+const BALLAST_COLOR = '#2B2A28'
+
+function Tracks() {
   return (
     <>
       {[NEAR_TRACK_Z, FAR_TRACK_Z].map((z) => (
-        <mesh key={z} position={[0, PLATFORM_Y - 0.15, z]}>
-          <boxGeometry args={[WIDTH, 0.3, 1.5]} />
-          <meshStandardMaterial color={palette.roof} />
+        <mesh key={z} position={[0, TRACK_TOP_Y - BALLAST_H / 2, z]}>
+          <boxGeometry args={[WIDTH, BALLAST_H, 3.4]} />
+          <meshStandardMaterial color={BALLAST_COLOR} />
         </mesh>
       ))}
     </>
@@ -148,7 +153,7 @@ export function Station({ palette, elapsedSec }: Props) {
       <FloorBox floor="concourse" z={-1} depth={8} palette={palette} />
       <FloorBox floor="platform" z={-1.75} depth={3.5} palette={palette} />
       <PlatformEdge palette={palette} />
-      <Tracks palette={palette} />
+      <Tracks />
       <Stair palette={palette} />
       <Gates palette={palette} />
       <Counter palette={palette} />
