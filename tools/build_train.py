@@ -281,10 +281,11 @@ def build(kind):
         hoods.append(box("Coupler", CX - 1.2, CX + 1.2, min(y, y + s * 2.0), max(y, y + s * 2.0), -4.5, -2.5, "Under"))
     objs.append(join(hoods, "Ends"))
     if kind == "lead":
-        for x0, x1 in ((-10.0, -7.6), (7.6, 10.0)):
-            objs.append(box("Headlight", x0, x1, -1.06, -0.98, 4.8, 7.0, "Headlight"))
-        for x0, x1 in ((-7.2, -4.9), (4.9, 7.2)):
-            objs.append(box("Taillight", x0, x1, -1.06, -0.98, 4.8, 7.0, "Taillight"))
+        # same lights as the previous train: 2.5 mm wide, 4 mm in from each side,
+        # headlight 2.8..4.8 mm and taillight 5.4..6.6 mm above the floor
+        for x0, x1 in ((WALL_OUT_L + 4.0, WALL_OUT_L + 6.5), (2 * CX - WALL_OUT_L - 6.5, 2 * CX - WALL_OUT_L - 4.0)):
+            objs.append(box("Headlight", x0, x1, -1.06, -0.98, 2.8, 4.8, "Headlight"))
+            objs.append(box("Taillight", x0, x1, -1.06, -0.98, 5.4, 6.6, "Taillight"))
 
     # 6. orient for three.js and export ----------------------------------------
     body = join([shell, parts["RoofUnit"]], "Body")
