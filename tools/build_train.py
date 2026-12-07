@@ -43,8 +43,6 @@ COLORS = {
     "Under":     ((0.16, 0.17, 0.19, 1), 0.3, 0.7),
     "Rubber":    ((0.10, 0.10, 0.11, 1), 0.0, 0.9),
     "Interior":  ((0.11, 0.12, 0.14, 1), 0.0, 0.9),
-    "Headlight": ((1.0, 0.96, 0.85, 1), 0.0, 0.2),
-    "Taillight": ((0.9, 0.08, 0.06, 1), 0.0, 0.3),
 }
 
 
@@ -59,9 +57,6 @@ def material(name):
     p.inputs["Base Color"].default_value = color
     p.inputs["Metallic"].default_value = metal
     p.inputs["Roughness"].default_value = rough
-    if name in ("Headlight", "Taillight"):
-        p.inputs["Emission Color"].default_value = color
-        p.inputs["Emission Strength"].default_value = 3.0
     m.diffuse_color = color
     return m
 
@@ -273,19 +268,13 @@ def build(kind):
                 under.append(cylinder_x("Wheel", wx, ay, RAIL_Z + 2.4, 2.4, 0.5, "Under"))
     objs.append(join(under, "Bogies"))
 
-    # 5. ends: gangway hood at every plain end, lights on the cab -------------
+    # 5. ends: gangway hood at every plain end (no lights: the cab keeps the STL as is) -------------
     ends = [(Y_REAR, 1)] if kind == "lead" else [(Y_REAR, 1), (2 * MID - Y_REAR, -1)]
     hoods = []
     for y, s in ends:
         hoods.append(box("Gangway", CX - 5.0, CX + 5.0, min(y, y + s * 1.5), max(y, y + s * 1.5), 1.0, 19.0, "Rubber"))
         hoods.append(box("Coupler", CX - 1.2, CX + 1.2, min(y, y + s * 2.0), max(y, y + s * 2.0), -4.5, -2.5, "Under"))
     objs.append(join(hoods, "Ends"))
-    if kind == "lead":
-        # same lights as the previous train: 2.5 mm wide, 4 mm in from each side,
-        # headlight 2.8..4.8 mm and taillight 5.4..6.6 mm above the floor
-        for x0, x1 in ((WALL_OUT_L + 4.0, WALL_OUT_L + 6.5), (2 * CX - WALL_OUT_L - 6.5, 2 * CX - WALL_OUT_L - 4.0)):
-            objs.append(box("Headlight", x0, x1, -1.06, -0.98, 2.8, 4.8, "Headlight"))
-            objs.append(box("Taillight", x0, x1, -1.06, -0.98, 5.4, 6.6, "Taillight"))
 
     # 6. orient for three.js and export ----------------------------------------
     body = join([shell, parts["RoofUnit"]], "Body")

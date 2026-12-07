@@ -4,7 +4,7 @@ import { Group, Material, MeshStandardMaterial, type Object3D } from 'three'
 import { CAR_CENTERS, FAR_TRACK_Z, NEAR_TRACK_Z } from '../core/layout'
 import { trainAt, type PassRun } from '../core/timetable'
 import { useGame } from '../store/game'
-import { nightnessAt, paletteAt } from './palette'
+import { paletteAt } from './palette'
 import { TRACK_TOP_Y } from './Station'
 import { trainModels } from './trainModels'
 import { carRotated, platformDoorSide, type CarIndex, type DoorSide } from './trainDoors'
@@ -22,7 +22,7 @@ const DOOR_TRAVEL = 0.5
 /** 開く時間のうち、引き込みに使う割合。 */
 const DOOR_INSET_SHARE = 0.25
 const DOOR_NAME = /^Door_([LR])[1-4]_([AB])$/
-const TINTED = new Set(['Body', 'Stripe', 'Headlight', 'Taillight'])
+const TINTED = new Set(['Body', 'Stripe'])
 
 type Door = { node: Object3D; side: DoorSide; dir: 1 | -1; closedX: number; closedZ: number }
 type Formation = { group: Group; cars: Door[][] }
@@ -92,17 +92,12 @@ function buildScene(lead: Object3D, middle: Object3D): TrainScene {
   return { near, far, mats: tintableMaterials(lead, middle), colorSec: -1 }
 }
 
-/** 色は 1 秒に 1 回だけ合わせる。深夜は前照灯・尾灯を強く光らせる。 */
+/** 色は 1 秒に 1 回だけ合わせる。 */
 function applyColors(ts: TrainScene, sec: number) {
   if (sec === ts.colorSec) return
   ts.colorSec = sec
   const p = paletteAt(sec)
-  const glow = 0.4 + 3 * nightnessAt(sec)
-  for (const m of ts.mats) {
-    if (m.name === 'Body') m.color.set(p.body)
-    else if (m.name === 'Stripe') m.color.set(p.stripe)
-    else m.emissiveIntensity = glow
-  }
+  for (const m of ts.mats) m.color.set(m.name === 'Body' ? p.body : p.stripe)
 }
 
 /** 手前の線路: 止まる電車。上りは -X から +X へ、下りは編成ごと 180° 回して逆向き。 */

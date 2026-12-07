@@ -22,8 +22,8 @@
 - 扉は片開き 1 枚。名前は `Door_<側><番号>_<A|B>`（L = +Z 側、番号は +X 側から 1〜4）
   - 開け方: 車内側へ 0.13 m 引き込んでから、`A` は +X、`B` は -X へ 0.5 m 滑らせる
 - 窓の奥と扉の窓にはガラス、車内には暗い内張りを入れている（開いた扉の奥が暗く見える）
-- 台車・車輪・帯（`Stripe`）・前照灯・尾灯・幌はスクリプトで足したもの
-- マテリアル: `Body` `Stripe` `Glass` `Door` `Under` `Rubber` `Interior` `Headlight` `Taillight`
+- 台車・車輪・帯（`Stripe`）・幌はスクリプトで足したもの（ライトは付けていない）
+- マテリアル: `Body` `Stripe` `Glass` `Door` `Under` `Rubber` `Interior`
 
 ## 乗客
 
