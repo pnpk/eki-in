@@ -46,3 +46,11 @@ export function pathBetween(from: Spot, to: Spot): Spot[] {
   const stair = from.floor === 'concourse' ? [STAIR_BOTTOM, STAIR_TOP] : [STAIR_TOP, STAIR_BOTTOM]
   return [...stair, to].filter((p, i) => !(i === 0 && sameSpot(p, from)))
 }
+
+/** 床と床の間をクリックしたときの境目（m）。これより上はホーム。 */
+export const STOREY_SPLIT_Y = 3
+
+/** 画面上の点（ワールド座標 x, y）を、歩ける場所に直す。 */
+export function spotFromWorld(x: number, y: number): Spot {
+  return snapToWalkable(y >= STOREY_SPLIT_Y ? 'platform' : 'concourse', x)
+}

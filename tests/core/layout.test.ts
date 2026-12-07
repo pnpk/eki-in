@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CAR_CENTERS, DOOR_OFFSETS, STAIR_BOTTOM, STAIR_TOP, doorX, pathBetween, snapToWalkable } from '../../src/core/layout'
+import { CAR_CENTERS, DOOR_OFFSETS, STAIR_BOTTOM, STAIR_TOP, doorX, pathBetween, snapToWalkable, spotFromWorld } from '../../src/core/layout'
 
 describe('layout', () => {
   test('path across floors goes via the stair', () => {
@@ -15,6 +15,14 @@ describe('layout', () => {
     expect(snapToWalkable('platform', 80)).toEqual({ floor: 'platform', x: 35 })
     expect(snapToWalkable('concourse', -80)).toEqual({ floor: 'concourse', x: -35 })
     expect(snapToWalkable('concourse', 3)).toEqual({ floor: 'concourse', x: 3 })
+  })
+  test('spotFromWorld picks the storey by height and snaps x', () => {
+    expect(spotFromWorld(5, 0.2)).toEqual({ floor: 'concourse', x: 5 })
+    expect(spotFromWorld(5, 2.99)).toEqual({ floor: 'concourse', x: 5 })
+    expect(spotFromWorld(5, 3)).toEqual({ floor: 'platform', x: 5 })
+    expect(spotFromWorld(-12, 9.5)).toEqual({ floor: 'platform', x: -12 })
+    expect(spotFromWorld(50, 1)).toEqual({ floor: 'concourse', x: 35 })
+    expect(spotFromWorld(-50, 8)).toEqual({ floor: 'platform', x: -35 })
   })
   test('doorX is car center plus door offset', () => {
     expect(doorX(0, 0)).toBeCloseTo(CAR_CENTERS[0] + DOOR_OFFSETS[0])
