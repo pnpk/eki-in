@@ -45,3 +45,12 @@ export const GUIDE_LEFT = -5
 export const GUIDE_PATIENCE_SEC = 30
 /** 声をかけられる距離（m）。 */
 export const GUIDE_REACH = 2.5
+
+/** 背景の乗客。 */
+export const CROWD_MAX = 120
+/** 1 秒あたりに入ってくる人数の期待値。 */
+export const CROWD_IN_PER_SEC: Record<SlotId, number> = { early: 0.5, amRush: 4, midday: 0.6, pmRush: 4, night: 0.3 }
+/** 1 本の電車から降りる人数。 */
+export const ALIGHT_PER_STOP: Record<SlotId, number> = { early: 3, amRush: 20, midday: 4, pmRush: 20, night: 3 }
+/** 通行人の歩く速さ（m/秒）。人ごとに範囲から乱数で決める。 */
+export const WALKER_SPEED = { min: 1.4, max: 2.0 }

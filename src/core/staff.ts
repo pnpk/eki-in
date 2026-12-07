@@ -27,11 +27,11 @@ export function moveStaff(s: StaffState, target: Spot): StaffState {
   return { ...s, path: pathBetween(s.pos, target) }
 }
 
-export function stepStaff(s: StaffState, dt: number): StaffState {
-  if (s.atCounter || s.path.length === 0) return s
-  let pos = s.pos
-  let path = s.path
-  let budget = STAFF_SPEED * dt
+/** 経路 path を budget(m) だけ進める。階段の上では t を持つ。駅員と通行人で共有。 */
+export function advanceAlongPath(start: StaffPos, route: Spot[], distance: number): { pos: StaffPos; path: Spot[] } {
+  let pos = start
+  let path = route
+  let budget = distance
   while (path.length > 0) {
     const next = path[0]
     const y0 = currentY(pos)
@@ -53,7 +53,12 @@ export function stepStaff(s: StaffState, dt: number): StaffState {
     }
     break
   }
-  return { ...s, pos, path }
+  return { pos, path }
+}
+
+export function stepStaff(s: StaffState, dt: number): StaffState {
+  if (s.atCounter || s.path.length === 0) return s
+  return { ...s, ...advanceAlongPath(s.pos, s.path, STAFF_SPEED * dt) }
 }
 
 export function enterCounter(s: StaffState): StaffState {
