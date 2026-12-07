@@ -6,7 +6,8 @@ import { Hud } from './ui/Hud'
 import { PassCounter } from './ui/PassCounter'
 import { RushPanel } from './ui/RushPanel'
 import { TitleScreen } from './ui/TitleScreen'
-import { box, btn, dock } from './ui/style'
+import { OffscreenChips } from './ui/OffscreenChips'
+import { box, btn, leftDock } from './ui/style'
 
 export default function App() {
   useGameLoop()
@@ -22,12 +23,13 @@ export default function App() {
       <>
         <GameCanvas />
         <Hud onToggleMap={toggleMap} />
+        <OffscreenChips />
         {panel?.kind === 'rush' && <RushPanel taskId={panel.taskId} />}
         {panel?.kind === 'guide' && <GuidePanel taskId={panel.taskId} />}
         {panel?.kind === 'pass' && <PassCounter />}
         {mapOpen && (
-          <div style={{ ...dock, top: 64, bottom: 'auto', zIndex: 40 }}>
-            <div style={{ ...box, flexDirection: 'column', alignItems: 'flex-start' }}>
+          <div style={leftDock}>
+            <div style={{ ...box, alignItems: 'flex-start' }}>
               <GuideMap />
               <button type="button" style={btn()} onClick={closeMap}>閉じる</button>
             </div>

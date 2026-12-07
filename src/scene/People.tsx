@@ -1,33 +1,33 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { Object3D, type Group, type InstancedMesh, type MeshStandardMaterial } from 'three'
+import { Object3D, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three'
 import type { Walker } from '../core/crowd'
 import { COUNTER_X, CONCOURSE_Y, PLATFORM_Y, doorX } from '../core/layout'
 import { staffWorldPosition, type StaffPos } from '../core/staff'
 import { runnerDistance } from '../core/tasks/rush'
 import { CROWD_MAX } from '../core/tuning'
 import { useGame } from '../store/game'
+import { COUNTER_STAFF_Z, STAFF_Z, WALKER_Z } from './depth'
 import { paletteAt } from './palette'
 
-/** 乗客のカプセル（全高 0.8 m）。 */
-const PERSON_R = 0.17
-const PERSON_LEN = 0.46
+/** 乗客のカプセル（全高 1.6 m）。 */
+const PERSON_R = 0.2
+const PERSON_LEN = 1.2
 const PERSON_HALF = PERSON_R + PERSON_LEN / 2
-/** 駅員のカプセル（全高 1.0 m）と帽子。 */
-const STAFF_R = 0.2
-const STAFF_LEN = 0.6
+/** 駅員のカプセル（全高 1.9 m）と帽子。少し光らせ、足もとに白い輪を置いて見つけやすくする。 */
+const STAFF_R = 0.3
+const STAFF_LEN = 1.3
 const STAFF_HALF = STAFF_R + STAFF_LEN / 2
 const STAFF_COLOR = paletteAt(0).staff
+const STAFF_EMISSIVE = '#E07A1F'
+const STAFF_EMISSIVE_INTENSITY = 0.35
 const CAP_COLOR = '#1E2430'
-const STAFF_Z = { concourse: 1.5, platform: -1.5 }
-/** 窓口のブースの奥。 */
-const COUNTER_STAFF_Z = -2.5
+const CAP_H = 0.15
 
 const RUNNER_COLOR = '#7FA8D4'
 const RUNNER_Z = -1.5
 const RUNNER_POOL = 4
 
-const WALKER_Z = { platform: [-3, -0.5], concourse: [0.5, 2.5] } as const
 
 /** id から 0..1 の決まった値。 */
 function hash01(id: number): number {
@@ -58,6 +58,7 @@ export function People() {
   const crowd = useRef<InstancedMesh>(null)
   const crowdMat = useRef<MeshStandardMaterial>(null)
   const staff = useRef<Group>(null)
+  const ring = useRef<Mesh>(null)
   const runners = useRef<(Group | null)[]>([])
   const colorSec = useRef(-1)
 
@@ -87,6 +88,8 @@ export function People() {
     // 駅員
     const g = staff.current
     if (g) {
+      // 窓口の中ではカウンターに隠れる輪は出さない
+      if (ring.current) ring.current.visible = !day.staff.atCounter
       if (day.staff.atCounter) {
         g.position.set(COUNTER_X, CONCOURSE_Y, COUNTER_STAFF_Z)
       } else {
@@ -117,11 +120,15 @@ export function People() {
       <group ref={staff}>
         <mesh position={[0, STAFF_HALF, 0]}>
           <capsuleGeometry args={[STAFF_R, STAFF_LEN, 4, 8]} />
-          <meshStandardMaterial color={STAFF_COLOR} />
+          <meshStandardMaterial color={STAFF_COLOR} emissive={STAFF_EMISSIVE} emissiveIntensity={STAFF_EMISSIVE_INTENSITY} />
         </mesh>
-        <mesh position={[0, STAFF_HALF * 2 + 0.04, 0]}>
-          <boxGeometry args={[0.42, 0.12, 0.42]} />
+        <mesh position={[0, STAFF_HALF * 2 + CAP_H / 2 - 0.05, 0]}>
+          <boxGeometry args={[0.62, CAP_H, 0.62]} />
           <meshStandardMaterial color={CAP_COLOR} />
+        </mesh>
+        <mesh ref={ring} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.45, 0.62, 32]} />
+          <meshBasicMaterial color="#FFFFFF" />
         </mesh>
       </group>
 

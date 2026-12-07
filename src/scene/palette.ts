@@ -8,6 +8,10 @@ export type Palette = {
   edgeLine: string
   staff: string
   lamp: string
+  /** コンコースの奥の壁。 */
+  wall: string
+  /** 線路のバラスト。 */
+  ballast: string
   ambient: number
   sun: number
 }
@@ -22,6 +26,8 @@ const DAY: Palette = {
   edgeLine: '#E8C547',
   staff: '#E07A1F',
   lamp: '#F3D27A',
+  wall: '#B8B1A5',
+  ballast: '#4A463F',
   ambient: 0.9,
   sun: 1.4,
 }
@@ -36,6 +42,8 @@ const NIGHT: Palette = {
   edgeLine: '#E8C547',
   staff: '#E07A1F',
   lamp: '#F3D27A',
+  wall: '#2A3242',
+  ballast: '#1A1E26',
   ambient: 0.35,
   sun: 0.25,
 }

@@ -4,9 +4,9 @@ import { ACCENT, box, btn, dock, row, useLiveDay } from './style'
 
 export function GuideMap() {
   return (
-    <div style={{ display: 'flex', gap: 16 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
       {EXITS.map((exit) => (
-        <div key={exit} style={{ minWidth: 150 }}>
+        <div key={exit} style={{ minWidth: 140, flex: 1 }}>
           <div style={{ fontWeight: 700, color: ACCENT, marginBottom: 4 }}>{exit}</div>
           {GUIDE_PLACES.filter((p) => p.exit === exit).map((p) => (
             <div key={p.id} style={{ marginBottom: 6 }}>
@@ -29,7 +29,7 @@ export function GuidePanel({ taskId }: { taskId: string }) {
   return (
     <div style={dock}>
       <div style={box}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ fontSize: 18, fontWeight: 700 }}>{q.text}</div>
           <div style={row}>
             {q.answers.map((a) => (

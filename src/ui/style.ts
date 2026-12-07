@@ -19,33 +19,39 @@ export function useLiveDay(hz = LIVE_HZ): DayState | null {
   return useGame.getState().day
 }
 
-/** 下の中央に置く外枠。枠自体はクリックを通し、中の箱だけ受ける。 */
+/** 仕事のパネルを置く右側の列の幅。 */
+export const DOCK_WIDTH = 'min(380px, 35vw)'
+
+/** 右側に置く外枠。枠自体はクリックを通し、中の箱だけ受ける。 */
 export const dock: CSSProperties = {
   position: 'absolute',
-  left: 0,
-  right: 0,
-  bottom: 0,
+  top: 72,
+  right: 12,
+  bottom: 12,
+  width: DOCK_WIDTH,
   display: 'flex',
-  justifyContent: 'center',
+  flexDirection: 'column',
   pointerEvents: 'none',
   fontFamily: FONT,
   color: TEXT,
   zIndex: 30,
 }
 
+/** 左側に置く外枠（案内図）。 */
+export const leftDock: CSSProperties = { ...dock, right: 'auto', left: 12, bottom: 'auto', maxHeight: 'calc(100vh - 84px)', zIndex: 40 }
+
 export const box: CSSProperties = {
   pointerEvents: 'auto',
   background: '#fff',
   borderRadius: 16,
   padding: 16,
-  margin: 12,
-  maxHeight: '40vh',
+  maxHeight: '100%',
   overflowY: 'auto',
   boxSizing: 'border-box',
   boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
   display: 'flex',
-  gap: 16,
-  maxWidth: 'min(900px, calc(100vw - 24px))',
+  flexDirection: 'column',
+  gap: 12,
 }
 
 export function btn(active = false, primary = false, disabled = false): CSSProperties {

@@ -7,35 +7,56 @@ import {
   FLOOR_X_MIN,
   GATE_XS,
   NEAR_TRACK_Z,
-  NORTH_EXIT_X,
   PLATFORM_Y,
-  SOUTH_EXIT_X,
   STAIR_BOTTOM,
   STAIR_TOP,
   CONCOURSE_Y,
+  spotFromWorld,
   type Floor,
 } from '../core/layout'
 import { useGame } from '../store/game'
+import { COUNTER_STAFF_Z, STAFF_Z } from './depth'
 import { nightnessAt, type Palette } from './palette'
 
 const WIDTH = FLOOR_X_MAX - FLOOR_X_MIN
 const SLAB = 0.5
-const ROOF_Y = 13
+const ROOF_Y = 10
 const BACK_Z = -12
+const SIGN_BG = '#1E2430'
+/** 出口の看板（北口は -X、南口は +X）。 */
+const EXIT_SIGN_X = 31
+/** クリック面の高さの区切り（m）。コンコースは 0〜5.5、ホームは 5.5〜10。 */
+const PLANE_SPLIT_Y = 5.5
+const PLANE_TOP_Y = 10
+/** 窓口の部品に付ける印。床のクリック面はこれを見たら窓口に譲る。 */
+const COUNTER_TAG = { counter: true }
 
 type Props = { palette: Palette; elapsedSec: number }
 
 function FloorBox({ floor, z, depth, palette }: { floor: Floor; z: number; depth: number; palette: Palette }) {
-  const clickFloor = useGame((s) => s.clickFloor)
   const y = (floor === 'platform' ? PLATFORM_Y : CONCOURSE_Y) - SLAB / 2
-  const onDown = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation()
-    clickFloor(floor, e.point.x)
-  }
   return (
-    <mesh position={[0, y, z]} onPointerDown={onDown}>
+    <mesh position={[0, y, z]}>
       <boxGeometry args={[WIDTH, SLAB, depth]} />
       <meshStandardMaterial color={palette.slab} />
+    </mesh>
+  )
+}
+
+/** 階ごとの透明なクリック面（駅員の奥行き）。床より上や壁をクリックしても、その階へ歩く。 */
+function ClickPlane({ y0, y1, z }: { y0: number; y1: number; z: number }) {
+  const clickFloor = useGame((s) => s.clickFloor)
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    // 手前の面が先に受けるので、窓口に当たっていたらそちらに任せる
+    if (e.intersections.some((i) => i.object.userData.counter)) return
+    e.stopPropagation()
+    const spot = spotFromWorld(e.point.x, e.point.y)
+    clickFloor(spot.floor, spot.x)
+  }
+  return (
+    <mesh position={[0, (y0 + y1) / 2, z]} onPointerDown={onDown}>
+      <planeGeometry args={[WIDTH, y1 - y0]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
   )
 }
@@ -74,55 +95,76 @@ function Gates({ palette }: { palette: Palette }) {
   )
 }
 
-function Label({ position, color, children }: { position: [number, number, number]; color: string; children: string }) {
+/** 看板。drei の Text は CDN からフォントを取るので使わず、Html で板の形にする。 */
+function Signboard({ position, color, background, fontSize, children }: { position: [number, number, number]; color: string; background: string; fontSize: number; children: string }) {
   return (
-    <Html position={position} center style={{ pointerEvents: 'none', color, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', userSelect: 'none' }}>
+    <Html
+      position={position}
+      center
+      zIndexRange={[5, 0]}
+      style={{
+        pointerEvents: 'none',
+        userSelect: 'none',
+        whiteSpace: 'nowrap',
+        color,
+        background,
+        fontSize,
+        fontWeight: 700,
+        padding: '3px 10px',
+        borderRadius: 4,
+      }}
+    >
       {children}
     </Html>
   )
 }
 
+/** 開いた窓口: 手前のカウンター、奥の壁、ひさしと看板。駅員はカウンターの向こう（z ≈ -1.6）に立つ。 */
 function Counter({ palette }: { palette: Palette }) {
   const clickCounter = useGame((s) => s.clickCounter)
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation()
+    clickCounter()
+  }
+  const backZ = COUNTER_STAFF_Z - 0.7
+  const frontZ = COUNTER_STAFF_Z + 0.6
+  const canopyY = 2.6
   return (
-    <group position={[COUNTER_X, CONCOURSE_Y, -1]}>
-      <mesh
-        position={[0, 1.1, 0]}
-        onPointerDown={(e) => {
-          e.stopPropagation()
-          clickCounter()
-        }}
-      >
-        <boxGeometry args={[4, 2.2, 2]} />
+    <group position={[COUNTER_X, CONCOURSE_Y, 0]}>
+      <mesh position={[0, 0.5, frontZ]} userData={COUNTER_TAG} onPointerDown={onDown}>
+        <boxGeometry args={[4, 1.0, 0.4]} />
         <meshStandardMaterial color={palette.stripe} />
       </mesh>
-      <Label position={[0, 3, 1]} color={palette.person}>
+      <mesh position={[0, 1.3, backZ]} userData={COUNTER_TAG} onPointerDown={onDown}>
+        <boxGeometry args={[4, 2.6, 0.2]} />
+        <meshStandardMaterial color={palette.body} />
+      </mesh>
+      <mesh position={[0, canopyY, (backZ + frontZ) / 2]} userData={COUNTER_TAG} onPointerDown={onDown}>
+        <boxGeometry args={[4.4, 0.15, frontZ - backZ + 0.4]} />
+        <meshStandardMaterial color={palette.stripe} />
+      </mesh>
+      <mesh position={[0, canopyY + 0.4, frontZ + 0.2]} userData={COUNTER_TAG} onPointerDown={onDown}>
+        <boxGeometry args={[2.2, 0.55, 0.05]} />
+        <meshStandardMaterial color={SIGN_BG} />
+      </mesh>
+      <Signboard position={[0, canopyY + 0.4, frontZ + 0.25]} color="#FFFFFF" background={SIGN_BG} fontSize={16}>
         窓口
-      </Label>
+      </Signboard>
     </group>
   )
 }
 
-function ExitSign({ x, label, palette }: { x: number; label: string; palette: Palette }) {
-  return (
-    <Label position={[x, 3.4, -4]} color={palette.person}>
-      {label}
-    </Label>
-  )
-}
-
-/** 電車の glb は原点がレール面。上面をレール面（TRACK_TOP_Y）に合わせた暗いバラスト。 */
+/** 電車の glb は原点がレール面。上面をレール面（TRACK_TOP_Y）に合わせたバラスト。 */
 export const TRACK_TOP_Y = PLATFORM_Y - 1.1
-const BALLAST_H = 1
-const BALLAST_COLOR = '#2B2A28'
+const BALLAST_H = 0.4
 
-function Tracks() {
+function Tracks({ palette }: { palette: Palette }) {
   return (
     <>
       {[NEAR_TRACK_Z, FAR_TRACK_Z].map((z) => (
         <mesh key={z} position={[0, TRACK_TOP_Y - BALLAST_H / 2, z]}>
           <boxGeometry args={[WIDTH, BALLAST_H, 3.4]} />
-          <meshStandardMaterial color={BALLAST_COLOR} />
+          <meshStandardMaterial color={palette.ballast} />
         </mesh>
       ))}
     </>
@@ -152,13 +194,24 @@ export function Station({ palette, elapsedSec }: Props) {
     <group>
       <FloorBox floor="concourse" z={-1} depth={8} palette={palette} />
       <FloorBox floor="platform" z={-1.75} depth={3.5} palette={palette} />
+      <ClickPlane y0={CONCOURSE_Y} y1={PLANE_SPLIT_Y} z={STAFF_Z.concourse} />
+      <ClickPlane y0={PLANE_SPLIT_Y} y1={PLANE_TOP_Y} z={STAFF_Z.platform} />
       <PlatformEdge palette={palette} />
-      <Tracks />
+      <Tracks palette={palette} />
       <Stair palette={palette} />
       <Gates palette={palette} />
       <Counter palette={palette} />
-      <ExitSign x={NORTH_EXIT_X} label="北口" palette={palette} />
-      <ExitSign x={SOUTH_EXIT_X} label="南口" palette={palette} />
+      <Signboard position={[-EXIT_SIGN_X, 3.2, -3.4]} color="#E8C547" background={SIGN_BG} fontSize={18}>
+        ← 北口
+      </Signboard>
+      <Signboard position={[EXIT_SIGN_X, 3.2, -3.4]} color="#E8C547" background={SIGN_BG} fontSize={18}>
+        南口 →
+      </Signboard>
+      {/* コンコースの奥の壁 */}
+      <mesh position={[0, 2.75, -3.9]}>
+        <boxGeometry args={[WIDTH, 5.5, 0.3]} />
+        <meshStandardMaterial color={palette.wall} />
+      </mesh>
       <mesh position={[0, ROOF_Y, -4]}>
         <boxGeometry args={[WIDTH + 2, 0.6, 18]} />
         <meshStandardMaterial color={palette.roof} />

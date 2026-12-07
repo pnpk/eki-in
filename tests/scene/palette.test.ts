@@ -12,6 +12,8 @@ describe('paletteAt', () => {
     expect(p.stripe).toBe('#2f7d5b')
     expect(p.edgeLine).toBe('#e8c547')
     expect(p.staff).toBe('#e07a1f')
+    expect(p.wall).toBe('#b8b1a5')
+    expect(p.ballast).toBe('#4a463f')
   })
   it('night colors at 850s', () => {
     const p = paletteAt(850)
@@ -20,6 +22,8 @@ describe('paletteAt', () => {
     expect(p.slab).toBe('#3a4456')
     expect(p.person).toBe('#8e9aad')
     expect(p.lamp).toBe('#f3d27a')
+    expect(p.wall).toBe('#2a3242')
+    expect(p.ballast).toBe('#1a1e26')
   })
   it('is in between at 60s', () => {
     const p = paletteAt(60)

@@ -9,3 +9,6 @@ button { font: inherit; cursor: pointer; }
 .task-marker__label { color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: rgba(20, 26, 36, 0.7); }
 .task-marker--urgent { animation: task-marker-blink 0.5s steps(2, jump-none) infinite alternate; }
 @keyframes task-marker-blink { from { opacity: 1; } to { opacity: 0.25; } }
+
+/* 画面の外にある仕事（ui/OffscreenChips.tsx） */
+.edge-chip { pointer-events: auto; border: 0; border-radius: 12px; padding: 4px 10px; background: #E07A1F; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
