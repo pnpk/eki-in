@@ -8,7 +8,7 @@ Outputs:
   train_middle.glb  中間車: the plain rear half of the lead car, mirrored onto the front.
 
 Coordinate system in the exported glTF (three.js): Y up, length along X,
-1 unit = 1 m, origin = car center on the rail top (door sills 1.1 m above it).
+1 unit = 1 m, origin = car center on the rail top (door sills 0.9 m above it).
 Door leaves are separate nodes named Door_<side><n>_<A|B> (L = +Z side, R = -Z,
 n = 1..4 from the +X end). Each is one leaf: to open it, step it 0.13 m into
 the car, then slide it 0.5 m along X (A toward +X, B toward -X).
@@ -27,7 +27,7 @@ SRC, OUT = args[0], args[1]
 CX = 0.51                 # mirror plane between the walls (left -12.0, right 13.02)
 MID = 33.5                # middle of the car (body runs y -1..68)
 Y_FRONT, Y_REAR = -1.0, 68.0
-RAIL_Z = -11.0            # rail top: door sills (z 0) sit 1.1 m above it
+RAIL_Z = -9.0             # rail top: door sills (z 0) sit 0.9 m above it
 WALL_OUT_L, WALL_IN_L = -12.0, -10.98
 DOOR_Z1 = 19.0            # door openings run z 0..19
 WINDOWS = [(13.5, 20.5), (30.5, 37.5), (46.5, 53.5)]
@@ -262,7 +262,7 @@ def build(kind):
     # 4. bogies and wheels (the model stops at the floor) ----------------------
     under = []
     for bc in (9.0, 58.0):
-        under.append(box("Bogie", CX - 9.0, CX + 9.0, bc - 6.0, bc + 6.0, -8.6, -5.8, "Under"))
+        under.append(box("Bogie", CX - 9.0, CX + 9.0, bc - 6.0, bc + 6.0, RAIL_Z + 2.4, RAIL_Z + 5.2, "Under"))
         for ay in (bc - 3.6, bc + 3.6):
             for wx in (CX - 8.6, CX + 8.6):
                 under.append(cylinder_x("Wheel", wx, ay, RAIL_Z + 2.4, 2.4, 0.5, "Under"))

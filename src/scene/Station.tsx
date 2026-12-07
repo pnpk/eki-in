@@ -179,7 +179,7 @@ function Counter({ palette }: { palette: Palette }) {
 }
 
 /** 電車の glb は原点がレール面。上面をレール面（TRACK_TOP_Y）に合わせたバラスト。 */
-export const TRACK_TOP_Y = PLATFORM_Y - 1.1
+export const TRACK_TOP_Y = PLATFORM_Y - 0.9
 const BALLAST_H = 0.4
 
 function Tracks({ palette }: { palette: Palette }) {
