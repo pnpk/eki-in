@@ -1,5 +1,7 @@
 import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
+import { useMemo } from 'react'
+import { CanvasTexture, SRGBColorSpace } from 'three'
 import {
   COUNTER_X,
   FAR_TRACK_Z,
@@ -95,8 +97,8 @@ function Gates({ palette }: { palette: Palette }) {
   )
 }
 
-/** 看板。drei の Text は CDN からフォントを取るので使わず、Html で板の形にする。 */
-function Signboard({ position, color, background, fontSize, children }: { position: [number, number, number]; color: string; background: string; fontSize: number; children: string }) {
+/** 出口の看板。Html で板の形にする（文字の大きさは画面で一定）。 */
+function Signboard({ position, children }: { position: [number, number, number]; children: string }) {
   return (
     <Html
       position={position}
@@ -106,9 +108,9 @@ function Signboard({ position, color, background, fontSize, children }: { positi
         pointerEvents: 'none',
         userSelect: 'none',
         whiteSpace: 'nowrap',
-        color,
-        background,
-        fontSize,
+        color: '#E8C547',
+        background: SIGN_BG,
+        fontSize: 18,
         fontWeight: 700,
         padding: '3px 10px',
         borderRadius: 4,
@@ -119,6 +121,26 @@ function Signboard({ position, color, background, fontSize, children }: { positi
   )
 }
 
+/** 看板の文字を描いたテクスチャ（2.2 × 0.55 の板に貼る）。drei の Text は CDN からフォントを取るので使わない。 */
+function plateTexture(text: string, color: string): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 440
+  canvas.height = 110
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = SIGN_BG
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = color
+    ctx.font = "700 64px 'Hiragino Sans', 'Noto Sans JP', sans-serif"
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4)
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
 /** 開いた窓口: 手前のカウンター、奥の壁、ひさしと看板。駅員はカウンターの向こう（z ≈ -1.6）に立つ。 */
 function Counter({ palette }: { palette: Palette }) {
   const clickCounter = useGame((s) => s.clickCounter)
@@ -126,6 +148,7 @@ function Counter({ palette }: { palette: Palette }) {
     e.stopPropagation()
     clickCounter()
   }
+  const signTexture = useMemo(() => plateTexture('窓口', '#FFFFFF'), [])
   const backZ = COUNTER_STAFF_Z - 0.7
   const frontZ = COUNTER_STAFF_Z + 0.6
   const canopyY = 2.6
@@ -145,11 +168,12 @@ function Counter({ palette }: { palette: Palette }) {
       </mesh>
       <mesh position={[0, canopyY + 0.4, frontZ + 0.2]} userData={COUNTER_TAG} onPointerDown={onDown}>
         <boxGeometry args={[2.2, 0.55, 0.05]} />
-        <meshStandardMaterial color={SIGN_BG} />
+        <meshBasicMaterial color={SIGN_BG} />
       </mesh>
-      <Signboard position={[0, canopyY + 0.4, frontZ + 0.25]} color="#FFFFFF" background={SIGN_BG} fontSize={16}>
-        窓口
-      </Signboard>
+      <mesh position={[0, canopyY + 0.4, frontZ + 0.23]} userData={COUNTER_TAG} onPointerDown={onDown}>
+        <planeGeometry args={[2.2, 0.55]} />
+        <meshBasicMaterial map={signTexture} toneMapped={false} />
+      </mesh>
     </group>
   )
 }
@@ -201,10 +225,10 @@ export function Station({ palette, elapsedSec }: Props) {
       <Stair palette={palette} />
       <Gates palette={palette} />
       <Counter palette={palette} />
-      <Signboard position={[-EXIT_SIGN_X, 3.2, -3.4]} color="#E8C547" background={SIGN_BG} fontSize={18}>
+      <Signboard position={[-EXIT_SIGN_X, 3.2, -3.4]}>
         ← 北口
       </Signboard>
-      <Signboard position={[EXIT_SIGN_X, 3.2, -3.4]} color="#E8C547" background={SIGN_BG} fontSize={18}>
+      <Signboard position={[EXIT_SIGN_X, 3.2, -3.4]}>
         南口 →
       </Signboard>
       {/* コンコースの奥の壁 */}
