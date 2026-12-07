@@ -69,7 +69,7 @@ export function stepCrowd(c: Crowd, elapsedSec: number, dt: number, rng: Rng, tr
   // 1. 歩く。着いたら、待つ人は待機、それ以外は消える
   for (const w of c.walkers) {
     let cur: Walker = { ...w, ...advanceAlongPath(w.pos, w.path, w.speed * dt) }
-    if (cur.path.length === 0) {
+    if (cur.path.length === 0 && w.path.length > 0) {
       if (cur.mode !== 'in') continue
       cur = { ...cur, mode: 'wait' }
     }
