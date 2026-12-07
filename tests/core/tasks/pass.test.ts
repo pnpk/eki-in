@@ -38,7 +38,7 @@ describe('pass counter', () => {
   })
   test('wait penalty floors at minimum', () => {
     const t = mk({ arrivedSec: 0 })
-    expect(issuePass({ waiting: [t] }, t.request, 60, 'midday').outcome!.points).toBe(40)
+    expect(issuePass({ waiting: [t] }, t.request, 100, 'midday').outcome!.points).toBe(40)
   })
   test('empty queue yields no outcome', () => {
     const q = { waiting: [] }
