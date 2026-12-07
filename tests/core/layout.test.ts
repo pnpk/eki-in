@@ -1,0 +1,23 @@
+import { describe, expect, test } from 'vitest'
+import { CAR_CENTERS, DOOR_OFFSETS, STAIR_BOTTOM, STAIR_TOP, doorX, pathBetween, snapToWalkable } from '../../src/core/layout'
+
+describe('layout', () => {
+  test('path across floors goes via the stair', () => {
+    expect(pathBetween({ floor: 'concourse', x: -22 }, { floor: 'platform', x: 15 }))
+      .toEqual([STAIR_BOTTOM, STAIR_TOP, { floor: 'platform', x: 15 }])
+    expect(pathBetween({ floor: 'platform', x: 15 }, { floor: 'concourse', x: -22 }))
+      .toEqual([STAIR_TOP, STAIR_BOTTOM, { floor: 'concourse', x: -22 }])
+  })
+  test('same floor path is direct', () => {
+    expect(pathBetween({ floor: 'platform', x: 0 }, { floor: 'platform', x: 9 })).toEqual([{ floor: 'platform', x: 9 }])
+  })
+  test('snaps unreachable clicks to nearest walkable spot', () => {
+    expect(snapToWalkable('platform', 80)).toEqual({ floor: 'platform', x: 35 })
+    expect(snapToWalkable('concourse', -80)).toEqual({ floor: 'concourse', x: -35 })
+    expect(snapToWalkable('concourse', 3)).toEqual({ floor: 'concourse', x: 3 })
+  })
+  test('doorX is car center plus door offset', () => {
+    expect(doorX(0, 0)).toBeCloseTo(CAR_CENTERS[0] + DOOR_OFFSETS[0])
+    expect(doorX(2, 3)).toBeCloseTo(-19.8 - 7.4)
+  })
+})
