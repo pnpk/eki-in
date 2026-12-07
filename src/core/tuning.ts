@@ -22,3 +22,14 @@ export const RUSH_POINTS = { correct: 100, needlessStop: -10, trapped: -40, unat
 export const TRAP_DELAY_SEC = 4
 /** 誰も対応しなかった駆け込み客が自力で乗れる確率。 */
 export const UNATTENDED_OK_CHANCE = 0.5
+
+/** 定期券の窓口。 */
+export const PASS_POINTS = 120
+/** 5秒待たせるごとの減点。 */
+export const PASS_WAIT_STEP = 5
+export const PASS_MIN_POINTS = 40
+export const PASS_WRONG = -15
+export const PASS_LEFT = -10
+/** 客が帰るまでの待ち時間（秒）。 */
+export const PASS_PATIENCE_SEC = 60
+export const PASS_QUEUE_MAX = 5
