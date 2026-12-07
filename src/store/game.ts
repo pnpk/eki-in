@@ -10,9 +10,19 @@ import { inRushReach } from '../core/tasks/rush'
 export type Screen = 'title' | 'playing' | 'report'
 export type ActivePanel = { kind: 'rush' | 'guide'; taskId: string } | { kind: 'pass' } | null
 
+/** 1 フレームで進める実時間の上限（秒）。×10 のときはこの 10 倍。 */
 const MAX_DT = 0.1
-const FAST_STEPS = 10
+const FAST_SCALE = 10
+/** 1日を進める固定の刻み（秒）。フレームの間隔によらず同じ1日になる。 */
+export const FIXED_STEP = 0.05
+const STEP_EPS = 1e-9
 const DEV = import.meta.env.DEV
+
+/** 前のフレームからの実時間（秒）。最初のフレーム・タブが隠れている間・時計が戻ったときは 0。 */
+export function frameDt(now: number, last: number | null, hidden: boolean): number {
+  if (hidden || last === null) return 0
+  return Math.max(0, (now - last) / 1000)
+}
 
 type GameState = {
   screen: Screen
@@ -23,6 +33,12 @@ type GameState = {
   report: DayReport | null
   fast: boolean
   lastSeed: number | null
+  /** 固定刻みに足りなかった実時間（秒）。 */
+  carry: number
+  /** 案内図。画面が変わったら必ず閉じる。 */
+  mapOpen: boolean
+  toggleMap(): void
+  closeMap(): void
   startDay(seed: number): void
   tick(dt: number): void
   replaySameDay(): void
@@ -35,7 +51,7 @@ type GameState = {
   dispatch(a: Action): void
 }
 
-type Derived = Pick<GameState, 'screen' | 'day' | 'panel' | 'pendingTaskId' | 'pendingCounter' | 'report'>
+type Derived = Pick<GameState, 'screen' | 'day' | 'panel' | 'pendingTaskId' | 'pendingCounter' | 'report' | 'mapOpen'>
 
 const COUNTER_SPOT = { floor: 'concourse', x: COUNTER_X } as const
 
@@ -58,25 +74,31 @@ function taskKind(day: DayState, taskId: string): 'rush' | 'guide' | null {
   return null
 }
 
-/** day が更新された後に、パネルと「着いたら開く」予約と終了を整える。tick と dispatch の両方から通す。 */
-function settle(prev: Derived, day: DayState, arrival: boolean): Partial<Derived> {
+/**
+ * day が更新された後に、パネルと「着いたら開く」予約と終了を整える。tick と dispatch の両方から通す。
+ * 予約した駆け込み・道案内は、届く距離に入った時点で開き、駅員をそこで止める（歩き切るのを待たない）。
+ */
+function settle(prev: Derived, day: DayState, moved: boolean): Partial<Derived> {
   let { panel, pendingTaskId, pendingCounter } = prev
   let nextDay = day
 
-  if (arrival && day.staff.path.length === 0) {
-    if (pendingCounter) {
-      pendingCounter = false
-      nextDay = act(nextDay, { type: 'enterCounter' })
-      if (nextDay.staff.atCounter) panel = { kind: 'pass' }
-    }
-    if (pendingTaskId !== null) {
-      const kind = taskKind(nextDay, pendingTaskId)
-      if (kind && taskInReach(nextDay, pendingTaskId)) panel = { kind, taskId: pendingTaskId }
+  if (moved && pendingCounter && day.staff.path.length === 0) {
+    pendingCounter = false
+    nextDay = act(nextDay, { type: 'enterCounter' })
+    if (nextDay.staff.atCounter) panel = { kind: 'pass' }
+  }
+  if (moved && pendingTaskId !== null) {
+    const kind = taskKind(nextDay, pendingTaskId)
+    if (kind && taskInReach(nextDay, pendingTaskId)) {
+      panel = { kind, taskId: pendingTaskId }
+      pendingTaskId = null
+      nextDay = act(nextDay, { type: 'stop' })
+    } else if (nextDay.staff.path.length === 0) {
       pendingTaskId = null
     }
   }
 
-  if (panel && panel.kind !== 'pass' && !taskExists(nextDay, panel.taskId)) panel = null
+  if (panel && panel.kind !== 'pass' && !(taskExists(nextDay, panel.taskId) && taskInReach(nextDay, panel.taskId))) panel = null
   if (panel?.kind === 'pass' && !nextDay.staff.atCounter) panel = null
   if (pendingTaskId !== null && !taskExists(nextDay, pendingTaskId)) pendingTaskId = null
 
@@ -88,6 +110,7 @@ function settle(prev: Derived, day: DayState, arrival: boolean): Partial<Derived
       pendingCounter: false,
       report: buildReport(nextDay),
       screen: 'report',
+      mapOpen: false,
     }
   }
   return { day: nextDay, panel, pendingTaskId, pendingCounter }
@@ -102,10 +125,22 @@ export const useGame = create<GameState>((set, get) => ({
   report: null,
   fast: false,
   lastSeed: null,
+  carry: 0,
+  mapOpen: false,
+
+  toggleMap() {
+    if (get().screen === 'playing') set({ mapOpen: !get().mapOpen })
+  },
+
+  closeMap() {
+    set({ mapOpen: false })
+  },
 
   startDay(seed) {
     set({
       lastSeed: seed,
+      carry: 0,
+      mapOpen: false,
       screen: 'playing',
       day: createDay(seed),
       panel: null,
@@ -115,12 +150,20 @@ export const useGame = create<GameState>((set, get) => ({
     })
   },
 
+  /** dt は実時間（秒）。上限で切ってから貯め、FIXED_STEP ずつ進める。1 刻みごとに settle を通す。 */
   tick(dt) {
     const s = get()
     if (s.screen !== 'playing' || !s.day) return
-    const step = Math.min(dt, MAX_DT)
-    if (!(step > 0)) return
-    set(settle(s, tickDay(s.day, step), true))
+    if (!(dt > 0)) return
+    const scale = s.fast ? FAST_SCALE : 1
+    let carry = s.carry + Math.min(dt * scale, MAX_DT * scale)
+    let cur: Derived = s
+    while (carry >= FIXED_STEP - STEP_EPS && cur.screen === 'playing' && cur.day) {
+      carry -= FIXED_STEP
+      cur = { ...cur, ...settle(cur, tickDay(cur.day, FIXED_STEP), true) }
+    }
+    const { screen, day, panel, pendingTaskId, pendingCounter, report, mapOpen } = cur
+    set({ screen, day, panel, pendingTaskId, pendingCounter, report, mapOpen, carry: Math.max(0, carry) })
   },
 
   replaySameDay() {
@@ -154,7 +197,7 @@ export const useGame = create<GameState>((set, get) => ({
     const kind = taskKind(day, taskId)
     if (!kind) return
     if (taskInReach(day, taskId)) {
-      set({ panel: { kind, taskId }, pendingTaskId: null, pendingCounter: false })
+      set({ day: act(day, { type: 'stop' }), panel: { kind, taskId }, pendingTaskId: null, pendingCounter: false })
       return
     }
     const rush = day.rushTasks.find((t) => t.id === taskId)
@@ -210,16 +253,9 @@ export function useGameLoop(): void {
     let last: number | null = null
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
-      if (document.hidden) {
-        last = null
-        return
-      }
-      if (last !== null) {
-        const g = useGame.getState()
-        const dt = (now - last) / 1000
-        for (let i = 0; i < (g.fast ? FAST_STEPS : 1); i++) useGame.getState().tick(dt)
-      }
-      last = now
+      const hidden = document.hidden
+      useGame.getState().tick(frameDt(now, last, hidden))
+      last = hidden ? null : now
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
