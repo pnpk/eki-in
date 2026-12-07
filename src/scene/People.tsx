@@ -11,15 +11,16 @@ import { COUNTER_STAFF_Z, STAFF_Z, WALKER_Z } from './depth'
 import { nightnessAt, paletteAt } from './palette'
 import { peopleModels } from './peopleModels'
 
-/** 駅員のカプセル（全高 1.9 m）と帽子。少し光らせ、足もとに白い輪を置いて見つけやすくする。 */
-const STAFF_R = 0.3
-const STAFF_LEN = 1.3
-const STAFF_HALF = STAFF_R + STAFF_LEN / 2
-const STAFF_COLOR = paletteAt(0).staff
-const STAFF_EMISSIVE = '#E07A1F'
-const STAFF_EMISSIVE_INTENSITY = 0.35
+/**
+ * 駅員: 乗客と同じ人のモデルのうち 1 人（黒いスーツに緑のネクタイ）。乗客にはこの人を出さない。
+ * 制帽をかぶせ、足もとにオレンジの輪を置いて、人混みでも見つけやすくする。
+ */
+const STAFF_VARIANT = 3
+const STAFF_RING_COLOR = paletteAt(0).staff
 const CAP_COLOR = '#1E2430'
-const CAP_H = 0.15
+const CAP_BAND_COLOR = '#E07A1F'
+const CAP_R = 0.115
+const CAP_H = 0.07
 
 /** 駆け込みの乗客: 同じ人のモデルを青く光らせ、前のめりにして見分ける。 */
 const RUNNER_COLOR = '#7FA8D4'
@@ -77,6 +78,12 @@ function headingYaw(dx: number, h: number): number {
   return Math.sign(dx) * (Math.PI / 2 - WALK_TURN)
 }
 
+/** 乗客の形（駅員の形は使わない）。 */
+function passengerVariant(h: number, n: number): number {
+  const v = Math.floor(h * (n - 1))
+  return v >= STAFF_VARIANT ? v + 1 : v
+}
+
 function walkerYaw(w: Walker): number {
   const next = w.path[0]
   return headingYaw(next ? next.x - w.pos.x : 0, hash01(w.id))
@@ -91,6 +98,11 @@ export function People() {
     () => new MeshStandardMaterial({ map: atlas, roughness: 0.85, emissive: RUNNER_COLOR, emissiveIntensity: RUNNER_EMISSIVE_INTENSITY }),
     [atlas],
   )
+  const staffGeo = geometries[STAFF_VARIANT]
+  const staffTop = useMemo(() => {
+    staffGeo.computeBoundingBox()
+    return staffGeo.boundingBox!.max.y
+  }, [staffGeo])
   const crowd = useRef<(InstancedMesh | null)[]>([])
   const staff = useRef<Group>(null)
   const ring = useRef<Mesh>(null)
@@ -117,7 +129,7 @@ export function People() {
     for (let i = 0; i < n; i++) {
       const w = ws[i]
       const h = hash01(w.id)
-      const v = Math.floor(hash01(w.id + 0x5bd1) * geometries.length)
+      const v = passengerVariant(hash01(w.id + 0x5bd1), geometries.length)
       const mesh = crowd.current[v]
       if (!mesh) continue
       const [x, y, z] = walkerWorld(w)
@@ -141,8 +153,16 @@ export function People() {
       if (ring.current) ring.current.visible = !day.staff.atCounter
       if (day.staff.atCounter) {
         g.position.set(COUNTER_X, CONCOURSE_Y, COUNTER_STAFF_Z)
+        g.rotation.set(0, 0, 0)
       } else {
-        g.position.set(...worldOf(day.staff.pos, STAFF_Z.concourse, STAFF_Z.platform))
+        const [x, y, z] = worldOf(day.staff.pos, STAFF_Z.concourse, STAFF_Z.platform)
+        const next = day.staff.path[0]
+        const dx = next ? next.x - x : 0
+        const walking = Math.abs(dx) >= 0.05
+        const phase = now * 1.8 * STRIDE
+        g.position.set(x, y + (walking ? Math.abs(Math.sin(phase)) * BOB : 0), z)
+        // 歩く向きへ。止まっているときはカメラの方を向く
+        g.rotation.set(0, walking ? Math.sign(dx) * (Math.PI / 2 - WALK_TURN) : 0, 0)
       }
     }
 
@@ -153,7 +173,7 @@ export function People() {
       const t = day.rushTasks[i]
       r.visible = !!t
       if (!t) continue
-      r.geometry = geometries[Math.floor(hashStr01(t.id) * geometries.length)]
+      r.geometry = geometries[passengerVariant(hashStr01(t.id), geometries.length)]
       const target = doorX(t.car, t.door)
       const left = runnerDistance(t, now)
       const leg = runnerPlatformLeg(t)
@@ -189,17 +209,24 @@ export function People() {
       ))}
 
       <group ref={staff}>
-        <mesh position={[0, STAFF_HALF, 0]}>
-          <capsuleGeometry args={[STAFF_R, STAFF_LEN, 4, 8]} />
-          <meshStandardMaterial color={STAFF_COLOR} emissive={STAFF_EMISSIVE} emissiveIntensity={STAFF_EMISSIVE_INTENSITY} />
-        </mesh>
-        <mesh position={[0, STAFF_HALF * 2 + CAP_H / 2 - 0.05, 0]}>
-          <boxGeometry args={[0.62, CAP_H, 0.62]} />
-          <meshStandardMaterial color={CAP_COLOR} />
-        </mesh>
+        <mesh geometry={staffGeo} material={crowdMat} />
+        <group position={[0, staffTop - CAP_H * 0.6, 0.01]}>
+          <mesh position={[0, CAP_H / 2, 0]}>
+            <cylinderGeometry args={[CAP_R, CAP_R * 0.95, CAP_H, 16]} />
+            <meshStandardMaterial color={CAP_COLOR} />
+          </mesh>
+          <mesh position={[0, CAP_H * 0.25, 0]}>
+            <cylinderGeometry args={[CAP_R * 1.01, CAP_R * 1.01, CAP_H * 0.3, 16]} />
+            <meshStandardMaterial color={CAP_BAND_COLOR} />
+          </mesh>
+          <mesh position={[0, 0.005, CAP_R * 0.9]}>
+            <boxGeometry args={[CAP_R * 1.6, 0.012, CAP_R * 0.9]} />
+            <meshStandardMaterial color={CAP_COLOR} />
+          </mesh>
+        </group>
         <mesh ref={ring} position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.45, 0.62, 32]} />
-          <meshBasicMaterial color="#FFFFFF" />
+          <ringGeometry args={[0.42, 0.75, 32]} />
+          <meshBasicMaterial color={STAFF_RING_COLOR} />
         </mesh>
       </group>
 
