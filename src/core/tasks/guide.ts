@@ -10,8 +10,9 @@ export type GuideTask = { id: string; kind: 'guide'; questionId: string; spot: S
 /** 改札前と、南北の出口の近く。 */
 const GUIDE_SPOT_XS = [-6, NORTH_EXIT_X + 3, SOUTH_EXIT_X - 3]
 
-export function spawnGuide(rng: Rng, nowSec: number, id: string): GuideTask {
-  const x = rng.pick(GUIDE_SPOT_XS)
+/** x を渡すとその場所に出す（1日の最初の台本どおりの客）。 */
+export function spawnGuide(rng: Rng, nowSec: number, id: string, at?: number): GuideTask {
+  const x = at ?? rng.pick(GUIDE_SPOT_XS)
   const q = rng.pick(GUIDE_QUESTIONS)
   return { id, kind: 'guide', questionId: q.id, spot: { floor: 'concourse', x }, arrivedSec: nowSec }
 }

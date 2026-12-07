@@ -9,8 +9,8 @@ describe('RushPanel', () => {
     const task = { id: 'r1', kind: 'rush' as const, runId: 'x', car: 1 as const, door: 1 as const, spawnSec: 10, departSec: 16, runnerX: doorX(1, 1) - 9 }
     const dispatch = inject({ rushTasks: [task], elapsedSec: 10 }, { kind: 'rush', taskId: 'r1' })
     render(<RushPanel taskId="r1" />)
-    expect(screen.getByText('発車まで あと 6 秒')).toBeInTheDocument()
-    expect(screen.getByText('ドアまで 9 m（走って約 3.0 秒）')).toBeInTheDocument()
+    expect(screen.getByText('発車まで あと 6.0 秒')).toBeInTheDocument()
+    expect(screen.getByText('ドアまで 9 m（走って約 5.1 秒）')).toBeInTheDocument()
     fireEvent.click(screen.getByText('乗せる'))
     expect(dispatch).toHaveBeenCalledWith({ type: 'rushDecide', taskId: 'r1', decision: 'board' })
     fireEvent.click(screen.getByText('次の電車へ'))

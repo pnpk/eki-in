@@ -14,9 +14,9 @@ export const DOOR_ANIM_SEC = 1
 export const LAST_TRAIN_DEPART_SEC = 890
 
 /** 駆け込み客が出発の何秒前に階段から現れるか。 */
-export const RUSH_LEAD_SEC = 6
-/** 駆け込み客の走る速さ（m/秒）。 */
-export const RUNNER_SPEED = 3
+export const RUSH_LEAD_SEC = 10
+/** 駆け込み客の走る速さ（m/秒）。RUSH_LEAD_SEC × RUNNER_SPEED = 17.5 m（間に合う距離）は変えない。 */
+export const RUNNER_SPEED = 1.75
 export const RUSH_POINTS = { correct: 100, needlessStop: -10, trapped: -40, unattendedOk: 0, unattendedTrapped: -20 }
 /** ドアに挟まったときの遅延（秒）。 */
 export const TRAP_DELAY_SEC = 4
@@ -58,12 +58,13 @@ export const WALKER_SPEED = { min: 1.4, max: 2.0 }
 /**
  * 仕事の出方。brief の値（駆け込み 0.2/0.7/0.15/0.7/0.3、定期券 0.03/0.02/0.06/0.02/0.02、道案内 0.02/0.03/0.05/0.03/0.03）を
  * 一律 0.8 倍にした。何もしないときの減点が -600 を超えないようにするため（tests/core/balance.test.ts）。
+ * そのうえで静かな時間帯がただの待ち時間にならないよう、早朝・深夜の道案内と深夜の定期券を増やした。
  * 駆け込みは各電車につき 1 回だけ、出発 RUSH_LEAD_SEC 秒前にこの確率で出る。 */
 export const RUSH_CHANCE: Record<SlotId, number> = { early: 0.16, amRush: 0.56, midday: 0.12, pmRush: 0.56, night: 0.24 }
 /** 定期券の客が 1 秒あたりに来る確率。静かな時間帯ほど多い。 */
-export const PASS_PER_SEC: Record<SlotId, number> = { early: 0.024, amRush: 0.016, midday: 0.048, pmRush: 0.016, night: 0.016 }
+export const PASS_PER_SEC: Record<SlotId, number> = { early: 0.024, amRush: 0.016, midday: 0.048, pmRush: 0.016, night: 0.02 }
 /** 道案内の客が 1 秒あたりに来る確率。 */
-export const GUIDE_PER_SEC: Record<SlotId, number> = { early: 0.016, amRush: 0.024, midday: 0.04, pmRush: 0.024, night: 0.024 }
+export const GUIDE_PER_SEC: Record<SlotId, number> = { early: 0.03, amRush: 0.024, midday: 0.04, pmRush: 0.024, night: 0.035 }
 /** 定期券の窓口が開いている時間（実時間・秒）。 */
 export const PASS_OPEN_SEC = 20
 export const PASS_CLOSE_SEC = 840

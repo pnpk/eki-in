@@ -4,11 +4,12 @@ import { useGame } from '../store/game'
 import { box, btn, dock, row, useLiveDay } from './style'
 
 export function RushPanel({ taskId }: { taskId: string }) {
-  const day = useLiveDay()
+  // 残り秒を小数 1 桁で出すので 10 Hz で描き直す
+  const day = useLiveDay(10)
   const dispatch = useGame((s) => s.dispatch)
   const task = day?.rushTasks.find((t) => t.id === taskId)
   if (!day || !task) return null
-  const sec = Math.max(0, Math.ceil(task.departSec - day.elapsedSec))
+  const sec = Math.max(0, task.departSec - day.elapsedSec).toFixed(1)
   const dist = runnerDistance(task, day.elapsedSec)
   const m = Math.round(dist)
   const k = (dist / RUNNER_SPEED).toFixed(1)

@@ -8,13 +8,13 @@ export const TEXT = '#1E2328'
 /** 1 秒あたりの再描画回数。TaskMarkers と同じ考え方。 */
 const LIVE_HZ = 4
 
-/** 4 Hz に丸めた時刻に加え、仕事の顔ぶれ（窓口の先頭の客・駆け込み・道案内の id）が変わったらすぐ再描画する。中身は getState から読む。 */
-export function useLiveDay(): DayState | null {
+/** hz に丸めた時刻に加え、仕事の顔ぶれ（窓口の先頭の客・駆け込み・道案内の id）が変わったらすぐ再描画する。中身は getState から読む。 */
+export function useLiveDay(hz = LIVE_HZ): DayState | null {
   useGame((s) => {
     const d = s.day
     if (!d) return '0'
     const ids = [d.passQueue.waiting[0]?.id ?? '', ...d.rushTasks.map((t) => t.id), '|', ...d.guideTasks.map((t) => t.id)]
-    return `${Math.floor(d.elapsedSec * LIVE_HZ)}/${ids.join(',')}`
+    return `${Math.floor(d.elapsedSec * hz)}/${ids.join(',')}`
   })
   return useGame.getState().day
 }

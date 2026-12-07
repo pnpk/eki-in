@@ -56,6 +56,11 @@ export function advanceAlongPath(start: StaffPos, route: Spot[], distance: numbe
   return { pos, path }
 }
 
+/** その場で止まる。階段の途中では止まらない（床に着くまで歩く）。 */
+export function stopStaff(s: StaffState): StaffState {
+  return s.path.length === 0 || s.pos.t !== undefined ? s : { ...s, path: [] }
+}
+
 export function stepStaff(s: StaffState, dt: number): StaffState {
   if (s.atCounter || s.path.length === 0) return s
   return { ...s, ...advanceAlongPath(s.pos, s.path, STAFF_SPEED * dt) }

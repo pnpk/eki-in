@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { act, createDay, score, tickDay, type DayState } from '../../src/core/day'
 import { CAR_CENTERS, COUNTER_X } from '../../src/core/layout'
 import { GUIDE_QUESTIONS } from '../../src/data/guideMap'
-import { GUIDE_PATIENCE_SEC, TRAP_DELAY_SEC } from '../../src/core/tuning'
+import { GUIDE_PATIENCE_SEC, GUIDE_PER_SEC, PASS_PER_SEC, PASS_POINTS, PASS_WAIT_STEP, RUSH_LEAD_SEC, TRAP_DELAY_SEC } from '../../src/core/tuning'
 import type { GuideTask } from '../../src/core/tasks/guide'
 import type { PassTask } from '../../src/core/tasks/pass'
 import type { RushTask } from '../../src/core/tasks/types'
@@ -16,7 +16,7 @@ const runFor = (s: DayState, sec: number, dt = 0.1): DayState => {
 /** 1 本目の電車に、遠いドア（3 号車の端）へ走る駆け込み客。 */
 const farRush = (s: DayState): RushTask => {
   const run = s.timetable.stops[0]
-  return { id: 'rush-test', kind: 'rush', runId: run.id, car: 2, door: 3, spawnSec: run.departSec - 6, departSec: run.departSec, runnerX: 4 }
+  return { id: 'rush-test', kind: 'rush', runId: run.id, car: 2, door: 3, spawnSec: run.departSec - RUSH_LEAD_SEC, departSec: run.departSec, runnerX: 4 }
 }
 const onPlatform = (s: DayState, x: number): DayState => ({ ...s, staff: { pos: { floor: 'platform', x }, path: [], atCounter: false } })
 
@@ -155,6 +155,30 @@ describe('day loop', () => {
     // 誰も待っていなければ何もしない
     expect(act(issued, { type: 'issuePass', choice: req })).toBe(issued)
     expect(act(inside, { type: 'leaveCounter' }).staff.atCounter).toBe(false)
+  })
+
+  test('leaving the counter keeps the head customer; the wait includes the time away', () => {
+    const base = createDay(1)
+    const req = { to: '川辺', months: 1, kind: 'commute' } as const
+    const pass: PassTask = { id: 'pass-head', kind: 'pass', request: req, arrivedSec: 0, speech: '' }
+    let s: DayState = { ...base, passQueue: { waiting: [pass] }, staff: { pos: { floor: 'concourse', x: COUNTER_X }, path: [], atCounter: false } }
+    s = act(s, { type: 'enterCounter' })
+    expect(s.passQueue.waiting[0].id).toBe('pass-head')
+    s = act(s, { type: 'leaveCounter' })
+    expect(s.staff.atCounter).toBe(false)
+    s = runFor(s, 10, 0.5)
+    expect(s.elapsedSec).toBe(10)
+    s = act(s, { type: 'enterCounter' })
+    expect(s.staff.atCounter).toBe(true)
+    expect(s.passQueue.waiting[0].id).toBe('pass-head')
+    const issued = act(s, { type: 'issuePass', choice: req })
+    expect(issued.outcomes.at(-1)).toMatchObject({ taskId: 'pass-head', success: true, points: PASS_POINTS - 2 * PASS_WAIT_STEP })
+  })
+
+  test('quiet-slot arrival rates', () => {
+    expect(GUIDE_PER_SEC.early).toBe(0.03)
+    expect(GUIDE_PER_SEC.night).toBe(0.035)
+    expect(PASS_PER_SEC.night).toBe(0.02)
   })
 
   test('moveTo walks the staff', () => {

@@ -5,7 +5,7 @@ import { RUNNER_SPEED, RUSH_LEAD_SEC, RUSH_POINTS, TRAP_DELAY_SEC } from '../../
 import { canMakeIt, decideRush, inRushReach, runnerDistance, spawnRush, unattendedRush } from '../../../src/core/tasks/rush'
 import type { RushTask } from '../../../src/core/tasks/types'
 
-const base: RushTask = { id: 'r1', kind: 'rush', runId: 'run1', car: 1, door: 3, spawnSec: 100, departSec: 106, runnerX: STAIR_TOP.x }
+const base: RushTask = { id: 'r1', kind: 'rush', runId: 'run1', car: 1, door: 3, spawnSec: 100, departSec: 100 + RUSH_LEAD_SEC, runnerX: STAIR_TOP.x }
 // 近い: ドアまで約 1.6m、遠い: 車両 2 の端のドアまで約 23m
 const near: RushTask = { ...base, car: 1, door: 0, runnerX: doorX(1, 0) - 1.5 }
 const far: RushTask = { ...base, car: 2, door: 3, runnerX: STAIR_TOP.x }
