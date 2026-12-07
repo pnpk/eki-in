@@ -1,16 +1,14 @@
-import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { use, useMemo } from 'react'
 import { Group, Material, MeshStandardMaterial, type Object3D } from 'three'
 import { CAR_CENTERS, FAR_TRACK_Z, NEAR_TRACK_Z } from '../core/layout'
 import { trainAt, type PassRun } from '../core/timetable'
 import { useGame } from '../store/game'
 import { nightnessAt, paletteAt } from './palette'
 import { TRACK_TOP_Y } from './Station'
+import { trainModels } from './trainModels'
 import { carRotated, platformDoorSide, type CarIndex, type DoorSide } from './trainDoors'
 
-const LEAD_URL = '/models/train_lead.glb'
-const MIDDLE_URL = '/models/train_middle.glb'
 
 /** 入ってくる・出ていくときの距離（m）。 */
 const RUN_IN_DIST = 120
@@ -150,8 +148,9 @@ function applyFrame(ts: TrainScene) {
 }
 
 export function Trains() {
-  const lead = useGLTF(LEAD_URL).scene
-  const middle = useGLTF(MIDDLE_URL).scene
+  const models = use(trainModels)
+  const lead = models.lead.scene
+  const middle = models.middle.scene
   const ts = useMemo(() => buildScene(lead, middle), [lead, middle])
   useFrame(() => applyFrame(ts))
   return (
@@ -162,5 +161,3 @@ export function Trains() {
   )
 }
 
-useGLTF.preload(LEAD_URL)
-useGLTF.preload(MIDDLE_URL)
